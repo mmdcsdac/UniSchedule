@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      BottomNavigationView 带文字的默认高度（Material3 规范 80dp）。
+      Phase 4 的课表网格必须避开这段高度，否则最后两节课会被导航栏挡住。
+    -->
+    <dimen name="bottom_nav_height">80dp</dimen>
+    <!-- FAB 抬到底部导航之上：导航栏高度 + 16dp 呼吸空间 -->
+    <dimen name="fab_margin_bottom">96dp</dimen>
+
+    <!-- 课表网格（Phase 4） -->
+    <dimen name="timetable_header_height">56dp</dimen>
+    <dimen name="timetable_row_height">64dp</dimen>
+    <dimen name="timetable_time_col_width">40dp</dimen>
+    <dimen name="timetable_cell_margin">1dp</dimen>
+    <dimen name="timetable_cell_corner">6dp</dimen>
+
+    <!-- 通用间距 -->
+    <dimen name="spacing_xs">4dp</dimen>
+    <dimen name="spacing_sm">8dp</dimen>
+    <dimen name="spacing_md">16dp</dimen>
+    <dimen name="spacing_lg">24dp</dimen>
+</resources>

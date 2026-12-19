@@ -1,0 +1,717 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">UniSchedule</string>
+
+    <!-- 页面标题 -->
+    <string name="title_timetable">课程表</string>
+    <string name="title_import_wizard">导入课程表</string>
+    <string name="title_web">常用网站</string>
+    <string name="title_settings">设置</string>
+
+    <!-- 底部导航 -->
+    <string name="nav_timetable">课表</string>
+    <string name="nav_todo">待办</string>
+    <string name="title_todo">待办</string>
+
+    <!-- ==================== 待办事项 ==================== -->
+    <string name="todo_add_title">新建待办</string>
+    <string name="todo_edit_title">编辑待办</string>
+    <string name="todo_delete">删除</string>
+    <string name="todo_title_hint">要做的事，如「拷贝第二个PPT」</string>
+    <string name="todo_title_required">请填写待办内容</string>
+    <string name="todo_category_label">分类</string>
+    <string name="todo_due_label">截止时间</string>
+    <string name="todo_due_unset">未设置截止时间</string>
+    <string name="todo_due_quick_today">今天 20:00</string>
+    <string name="todo_due_quick_tomorrow">明天 20:00</string>
+    <string name="todo_due_quick_weekend">本周末</string>
+    <string name="todo_due_quick_custom">自定义…</string>
+    <string name="todo_remind_label">提醒</string>
+    <string name="todo_remind_custom">自定义提醒时间</string>
+    <string name="todo_remind_free">空闲时间提醒（没课时提醒）</string>
+    <string name="todo_remind_none">不提醒</string>
+    <string name="todo_remind_at">提醒时间：%1$s</string>
+    <string name="todo_remind_at_unset">点这里设置提醒时间</string>
+    <string name="todo_remind_time_required">请设置自定义提醒时间</string>
+    <string name="todo_filter_all">全部</string>
+    <string name="todo_empty">还没有待办。点右下角添加作业、考试或阅读任务。</string>
+    <string name="todo_empty_filter">没有「%1$s」分类的待办</string>
+    <string name="todo_done">已完成</string>
+    <string name="todo_overdue">已过期 %1$d 天</string>
+    <string name="todo_due_today">今天截止</string>
+    <string name="todo_due_tomorrow">明天截止</string>
+    <string name="todo_due_in_days">剩 %1$d 天</string>
+    <string name="todo_notification_title">待办提醒</string>
+    <string name="todo_notification_due">截止 %1$s</string>
+    <string name="todo_notification_no_due">别忘了这件事</string>
+    <string name="channel_todo_reminder">待办提醒</string>
+    <string name="channel_todo_reminder_desc">作业、考试等待办的提醒，使用闹铃铃声</string>
+    <string name="nav_web">网站</string>
+    <string name="nav_settings">设置</string>
+
+    <!-- 通知渠道（Phase 6 使用，Phase 0 已建渠道） -->
+    <string name="channel_class_reminder">上课提醒</string>
+    <string name="channel_class_reminder_desc">上课前提醒，会响铃并震动</string>
+    <string name="channel_sync">后台同步</string>
+    <string name="channel_sync_desc">日历同步等静默通知</string>
+    <string name="channel_review_lock">锁屏复习</string>
+    <string name="channel_review_lock_desc">锁屏时弹出的复习页（无声音；关闭它会让锁屏复习失效）</string>
+
+    <!-- 通用 -->
+    <string name="action_next">下一步</string>
+    <string name="action_prev">上一步</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_confirm">确定</string>
+    <string name="action_save">保存</string>
+    <string name="action_import">开始导入</string>
+    <string name="action_retry">重试</string>
+    <string name="action_view_timetable">查看课程表</string>
+
+
+    <!-- ==================== 课表周视图（Phase 4） ==================== -->
+    <string name="weekday_names">周一,周二,周三,周四,周五,周六,周日</string>
+    <string name="timetable_prev_week">上一周</string>
+    <string name="timetable_next_week">下一周</string>
+    <string name="timetable_today">今天</string>
+    <string name="timetable_date_range">%1$s – %2$s</string>
+    <string name="timetable_week_label">%1$s · 第%2$d周</string>
+    <string name="timetable_week_picker_title">跳转到周次</string>
+    <string name="timetable_week_option">第%1$d周 · %2$s起</string>
+    <string name="timetable_no_course_this_week">本周无课</string>
+    <string name="timetable_day_view">日</string>
+    <string name="timetable_week_view">周</string>
+    <string name="day_view_prev">前一天</string>
+    <string name="day_view_next">后一天</string>
+    <string name="day_view_label">%1$d月%2$d日 %3$s</string>
+    <string name="day_view_empty">今天没有课</string>
+    <string name="day_view_parallel">%1$d 个平行班</string>
+    <string name="weekday_mon">星期一</string>
+    <string name="weekday_tue">星期二</string>
+    <string name="weekday_wed">星期三</string>
+    <string name="weekday_thu">星期四</string>
+    <string name="weekday_fri">星期五</string>
+    <string name="weekday_sat">星期六</string>
+    <string name="weekday_sun">星期日</string>
+    <string name="timetable_empty_title">还没有课程</string>
+    <string name="timetable_empty_body">点右下角的按钮导入课表文件，或直接在「文件」应用里打开课表。</string>
+
+    <!-- 课程详情弹窗 -->
+    <string name="event_detail_title">%1$s</string>
+    <string name="event_time">时间</string>
+    <string name="event_location">地点</string>
+    <string name="event_teacher">老师</string>
+    <string name="event_group">分组</string>
+    <string name="event_mode">授课方式</string>
+    <string name="event_category">课程类别</string>
+    <string name="event_content">教学内容</string>
+    <string name="event_type_exam">考试</string>
+
+    <!-- ==================== 日历同步（Phase 5） ==================== -->
+    <string name="menu_calendar_sync">日历同步</string>
+    <string name="title_calendar_sync">日历同步</string>
+    <string name="cal_sync_permission_desc">需要日历权限才能读写系统日历。\n授权后可以把课表导出到日历、或从日历导入日程。</string>
+    <string name="cal_sync_grant_permission">授权日历权限</string>
+    <string name="cal_sync_permission_denied">没有日历权限，无法继续</string>
+    <string name="cal_sync_export_title">导出到系统日历</string>
+    <string name="cal_sync_export_desc">把课表写入系统日历，系统日历 App、桌面小组件、其它读日历的应用都能看到。</string>
+    <string name="cal_sync_export_button">导出未导出的课程</string>
+    <string name="cal_sync_export_confirm">未导出的课程将写入「%1$s」。只写没导过的，重复点击不会产生重复日程。确认导出？</string>
+    <string name="cal_sync_export_done">已导出 %1$d 条课程</string>
+    <string name="cal_sync_export_nothing">没有需要导出的课程（已全部导出过，或目标日历里已存在相同日程）</string>
+    <string name="cal_sync_export_no_calendar">系统里没有可写的日历，请先在系统日历应用中创建</string>
+    <string name="cal_sync_import_title">从系统日历导入</string>
+    <string name="cal_sync_import_desc">读取系统日历中的日程加入课表。建议只勾选存放课表的日历，避免把私人日程混进来。</string>
+    <string name="cal_sync_import_range">范围：%1$s – %2$s</string>
+    <string name="cal_sync_import_button">预览并导入</string>
+    <string name="cal_sync_import_empty">所选日历在范围内没有事件</string>
+    <string name="cal_sync_import_confirm">范围内共 %1$d 条事件：新增 %2$d 条，%3$d 条课表里已有（将跳过）。确认导入？</string>
+    <string name="cal_sync_import_done">已导入 %1$d 条</string>
+    <string name="cal_sync_no_calendar_selected">请先勾选至少一个日历</string>
+    <string name="cal_sync_fetch_failed">日历操作失败</string>
+    <string name="cal_sync_events_in_range">范围内 %1$d 条事件</string>
+
+    <!-- ==================== 上课提醒（Phase 6） ==================== -->
+    <string name="menu_reminder">上课提醒</string>
+    <string name="title_reminder_settings">上课提醒</string>
+    <string name="reminder_mode_none">不加闹铃</string>
+    <string name="reminder_mode_none_desc">完全不提醒</string>
+    <string name="reminder_mode_first">上午/下午/晚上第一节课前提醒</string>
+    <string name="reminder_mode_first_desc">每天只在上午、下午、晚上各自的第一节课前响一次</string>
+    <string name="reminder_mode_every">每节课提醒</string>
+    <string name="reminder_mode_every_desc">每节课开始前都提醒（提前 15 分钟）</string>
+    <string name="reminder_mode_custom">自定义</string>
+    <string name="reminder_mode_custom_desc">每节课都提醒，每节课可单独设置提前时间</string>
+    <string name="reminder_custom_note">自定义模式下，在课程表里点开任意课程，用详情中的开关与时间单独设置这一节课。</string>
+    <string name="reminder_lead_time">提前时间</string>
+    <string name="reminder_minutes_fmt">%1$d 分钟</string>
+    <string name="reminder_test">发送测试提醒</string>
+    <string name="reminder_test_title">测试提醒</string>
+    <string name="reminder_test_body">这是一条测试提醒。看到它说明上课提醒链路（闹钟 → 通知）正常工作。</string>
+    <string name="reminder_scheduled">已安排 %1$d 条提醒</string>
+    <string name="reminder_all_off">已关闭全部提醒</string>
+    <string name="reminder_need_notification_permission">系统通知权限未开启，提醒可能看不到。请在系统设置里允许通知。</string>
+    <string name="reminder_notification_title">准备上课：%1$s</string>
+    <string name="reminder_notification_body">%1$s 开始%2$s</string>
+    <!-- 「还有 X 分钟上课」，X 与用户在设置里填的提前时间一致 -->
+    <string name="reminder_notification_body_lead">%1$s 开始（%2$s）%3$s</string>
+    <string name="reminder_lead_minutes">还有 %1$d 分钟</string>
+    <string name="reminder_lead_now">马上开始</string>
+
+    <!-- 后台保障 -->
+    <string name="reminder_guard_title">让闹钟真的响起来</string>
+    <string name="reminder_guard_note">Android 会限制后台应用，下面三项没开的话，提醒可能被推迟、或只弹一条不响的横幅。</string>
+    <string name="guard_ok">已开启</string>
+    <string name="guard_missing">未开启</string>
+    <string name="guard_notification">通知权限</string>
+    <string name="guard_notification_desc">没有它提醒会完全看不见</string>
+    <string name="guard_battery">允许后台运行（忽略电池优化）</string>
+    <string name="guard_battery_desc">没有它系统会把闹钟推迟到「省电窗口」，可能晚十几分钟</string>
+    <string name="guard_fullscreen">锁屏全屏响铃</string>
+    <string name="guard_fullscreen_desc">没有它只弹通知横幅，不会全屏响铃</string>
+    <string name="guard_enable">去开启</string>
+    <string name="guard_exact">精确闹钟（按时响）</string>
+    <string name="guard_exact_desc">没有它系统会把闹钟推到「合适的时候」才响，可能晚很久</string>
+    <string name="guard_diag">已排程 %1$d 条提醒 · 下次：%2$s</string>
+    <string name="guard_none_scheduled">暂无</string>
+    <string name="guard_never_fired">（还没有响过）</string>
+    <string name="guard_fgs_blocked">响铃服务被系统拒绝：%1$s\n→ 通知仍会响一声（通知渠道铃声），但不会循环/全屏。要循环响铃需允许自启动。</string>
+    <string name="guard_test_alarm">响一次试试（1 分钟后）</string>
+    <!--
+      排程档位诊断。必须让用户看得见「已经被降级」—— 降级后的表现是
+      「不打开 App 就不响」，从现象完全反推不到这里。
+    -->
+    <string name="guard_tier_alarm_clock">排程档位：系统闹钟（最优先，Doze 下也会准时响）</string>
+    <string name="guard_tier_exact_idle">排程档位：精确闹钟（可穿透 Doze；系统闹钟接口被本机 ROM 拒绝）</string>
+    <string name="guard_tier_inexact">⚠ 排程已降级为非精确闹钟：系统会把它推迟到「省电维护窗口」，可能几小时都不响。请务必开启上方的「精确闹钟」。</string>
+    <string name="guard_test_alarm_title">测试闹钟</string>
+    <string name="guard_test_alarm_scheduled">已设定 1 分钟后响铃，请锁屏等待</string>
+    <string name="guard_rom_hint">国产手机（OPPO / vivo / 小米 / 华为）还常需要单独允许几个开关，系统里叫法不同：\n\n· 「自启动」或「允许自动启动」\n· 「后台弹出界面」或「允许后台弹出界面」「锁屏显示」\n· vivo 特别注意：「通知与状态栏 → 应用通知管理 → UniSchedule」里的「允许通知」和「铃声」都要开（vivo 默认新应用是静默通知，弹了也不响）\n\n路径一般是：设置 → 应用管理 → UniSchedule → 权限 / 其他权限。\n\n如果上面「响一次试试」锁屏后没响，基本就是这几个开关没开。</string>
+
+    <!-- 首次启动的权限引导 -->
+    <string name="perm_intro_title">让上课提醒准时响</string>
+    <string name="perm_intro_body">上课提醒需要几个系统权限才能在锁屏时像闹钟一样响起来：\n\n· 通知权限\n· 精确闹钟（否则会被系统推迟）\n· 忽略电池优化\n· 锁屏全屏响铃\n\n点「去设置」可以逐项开启，缺哪项会显示「未开启」。现在不弄也行，之后在「设置 → 上课提醒」里随时能开。</string>
+    <string name="perm_intro_go">去设置</string>
+    <string name="perm_intro_later">以后再说</string>
+    <string name="event_reminder_switch">这节课提醒</string>
+    <string name="event_reminder_lead">提前</string>
+    <string name="alarm_ring_title">准备上课：%1$s</string>
+    <string name="alarm_ring_dismiss">关闭</string>
+    <string name="alarm_ring_snooze">稍后提醒（5 分钟）</string>
+    <string name="alarm_ring_snoozed">%1$d 分钟后再提醒</string>
+    <string name="alarm_ringing_text">闹铃响铃中，点击关闭</string>
+
+    <!-- ==================== 导出（Phase 7） ==================== -->
+    <string name="menu_export">导出课表</string>
+    <string name="title_export">导出课表</string>
+    <string name="export_intro">把课表导出为文件，发给同学或备份到网盘。\n选择一种格式后会自动弹出分享。</string>
+    <string name="export_ics_title">ICS 日历文件</string>
+    <string name="export_ics_desc">通用日历格式，可导入系统日历、Google/Outlook/其它日历 App。</string>
+    <string name="export_ics_button">导出 ICS</string>
+    <string name="export_xlsx_title">Excel 表格</string>
+    <string name="export_xlsx_desc">行列清晰的表格，可发给同学用其它课表 App 导入。</string>
+    <string name="export_xlsx_button">导出 Excel</string>
+    <string name="export_csv_title">CSV 表格</string>
+    <string name="export_csv_desc">纯文本表格，任何表格软件都能打开。</string>
+    <string name="export_csv_button">导出 CSV</string>
+    <string name="export_nothing">还没有课程，无法导出</string>
+    <string name="export_failed">导出失败</string>
+    <string name="export_share_title">分享课表</string>
+    <string name="export_share_subject">我的课表</string>
+
+    <!-- ==================== 网站导航（Phase 8） ==================== -->
+    <string name="web_add_title">添加网站</string>
+    <string name="web_edit_title">编辑网站</string>
+    <string name="web_add_title_hint">名称，如「教务系统」</string>
+    <string name="web_add_url_hint">网址，以 https:// 开头</string>
+    <string name="web_add_invalid">名称不能为空，网址需以 http 开头</string>
+    <string name="web_delete_confirm">删除这个网站？长按删除后不可恢复。</string>
+    <string name="web_category_other">其它</string>
+    <string name="web_empty">还没有网站。点右下角添加学校的教务系统、图书馆等常用站点。</string>
+    <string name="web_no_provider">此设备没有可用的 WebView 组件，无法在应用内打开网页。\n可使用右上角菜单「在系统浏览器打开」。</string>
+    <string name="web_refresh">刷新</string>
+    <string name="web_forward">前进</string>
+    <string name="web_open_external">在系统浏览器打开</string>
+    <string name="web_menu_open">打开</string>
+    <string name="web_menu_edit">编辑</string>
+    <string name="action_delete">删除</string>
+
+    <!-- ==================== 桌面小组件（Phase 8） ==================== -->
+    <string name="widget_today_title">今日课程</string>
+    <string name="widget_today_desc">在桌面显示今天的课程安排</string>
+    <string name="widget_today_empty">今天没有课</string>
+
+    <!-- ==================== 设置页（Phase 8 补充） ==================== -->
+    <string name="settings_reminder">上课提醒</string>
+    <string name="settings_reminder_desc">四种提醒模式与提前时间</string>
+    <string name="settings_calendar">日历同步</string>
+    <string name="settings_calendar_desc">导出到系统日历，或从日历导入</string>
+    <string name="settings_export">导出课表</string>
+    <string name="settings_export_desc">分享为 ICS、Excel 或 CSV 文件</string>
+    <string name="settings_clear">清空课表</string>
+    <string name="settings_clear_desc">删除全部课程数据，重新导入即可恢复</string>
+    <string name="settings_theme">外观与配色</string>
+    <string name="settings_theme_desc">更改主题色与课程块颜色</string>
+    <string name="settings_period">作息时间</string>
+    <string name="settings_period_desc">编辑每节课的起止时间（夏/冬令时作息）</string>
+    <string name="settings_about">关于</string>
+    <string name="settings_clear_title">清空全部课程？</string>
+    <string name="settings_clear_message">将删除所有课程与导入记录（系统日历里已导出的日程不受影响）。删除后可通过导入课表文件恢复。</string>
+    <string name="settings_clear_confirm">清空</string>
+    <string name="settings_clear_done">已清空全部课程</string>
+    <string name="settings_version">版本 %1$s</string>
+    <string name="settings_about_body">%1$s\n版本 %2$s\n\n支持课表文件导入、系统日历同步、上课闹铃提醒与课表导出的本地课程表应用。</string>
+
+    <!-- ==================== 作息时间（Phase 8 补充） ==================== -->
+    <string name="title_period_settings">作息时间</string>
+    <string name="period_new_table">新建</string>
+    <string name="period_new_name">我的作息</string>
+    <string name="period_name_hint">作息表名称，如「夏季作息」「冬季作息」</string>
+    <string name="period_range_title">生效日期</string>
+    <string name="period_from">从 %1$s</string>
+    <string name="period_from_unset">设置开始日期</string>
+    <string name="period_to">至 %1$s</string>
+    <string name="period_to_unset">设置结束日期</string>
+    <string name="period_range_clear">清除日期范围</string>
+    <string name="period_active_hint">当前生效：%1$s</string>
+    <string name="period_active_default_hint">当前生效：内置默认作息</string>
+    <string name="period_list_title">每节课起止时间</string>
+    <string name="period_note">点击某节课修改起止时间。没有起止时间的课程会按这张表推算。</string>
+    <string name="period_smart">智能计算</string>
+    <string name="period_smart_note">开启后，修改某节课的时间会把它后面的课整体平移相同的分钟数 —— 冬令时整体推后半小时之类的调整，改一次就够。</string>
+    <string name="period_shifted">已把后面的课平移 %1$d 分钟</string>
+    <string name="period_shift_dropped">有 %1$d 节课会被推到零点以后，已移除</string>
+    <string name="period_label">第 %1$d 节</string>
+    <string name="period_unset">未设置</string>
+    <string name="period_invalid_range">结束时间必须晚于开始时间</string>
+    <string name="period_name_required">请填写作息表名称</string>
+    <string name="period_nothing_selected">请先新建或选择一张作息表</string>
+    <string name="period_saved">作息时间已保存</string>
+    <string name="period_delete">删除此作息表</string>
+    <string name="period_delete_confirm">删除这张作息表？删除后不可恢复，正在生效的表会回退到默认作息。</string>
+
+    <!-- ==================== 线上导入（教务系统） ==================== -->
+    <string name="title_network_import">从教务系统导入</string>
+    <string name="net_entry_title">从教务系统导入</string>
+    <string name="net_entry_desc">用学号密码登录学校教务系统，直接抓取本学期课表</string>
+    <string name="net_intro">登录学校教务系统后自动抓取课表，抓到的数据仍会先让你核对列的含义、预览结果，确认后才写入课表。</string>
+    <string name="net_username_hint">学号</string>
+    <string name="net_password_hint">密码</string>
+    <string name="net_remember">记住账号密码</string>
+    <string name="net_remember_note">密码用 Android 系统密钥库（KeyStore）加密后保存在本机，不会上传到任何服务器。</string>
+    <string name="net_range_title">抓取日期范围</string>
+    <string name="net_range_note">教务系统按天查询课表，范围越大请求越多。建议覆盖开学到期末。</string>
+    <string name="net_from">从 %1$s</string>
+    <string name="net_to">至 %1$s</string>
+    <string name="net_advanced">高级设置</string>
+    <string name="net_endpoint_hint">课表接口地址（抓包获取）</string>
+    <string name="net_login_url_hint">登录页地址</string>
+    <string name="net_help_button">怎么获取接口地址？</string>
+    <string name="net_start">登录并导入</string>
+    <string name="net_fetching">正在抓取…</string>
+    <string name="net_status_login">正在登录…</string>
+    <string name="net_status_fetching">正在抓取第 %1$d / %2$d 天…</string>
+    <string name="net_need_credentials">请填写学号与密码</string>
+    <string name="net_need_endpoint">还没有填写「课表接口地址」。\n\n教务系统没有公开的取数接口，需要你在电脑浏览器里抓一次（点下方「怎么获取接口地址？」看步骤）。填好之后就能一键导入了。\n\n如果你不想折腾这一步，用「从文件导入」导入教务系统导出的 Excel 效果完全一样。</string>
+    <string name="net_failed">导入失败</string>
+    <string name="net_failed_title">没能从教务系统取到课表</string>
+    <string name="net_fallback_hint">提示：如果教务系统近期改版，可改用「从文件导入」——把教务系统导出的 Excel 或 CSV 选进来即可，功能完全一样。</string>
+    <string name="net_help_title">怎么获取课表接口地址</string>
+    <string name="net_help_body">教务系统没有公开的取数接口，需要从浏览器里抓一次：\n\n1. 电脑浏览器登录 hub.hust.edu.cn\n2. 按 F12 打开开发者工具，切到 Network（网络）面板\n3. 在页面上选一个日期，点「查询」\n4. 在 Network 列表里找到刚出现的那条请求，右键 → Copy → Copy link address\n5. 把地址粘贴到上面的「课表接口地址」\n\n如果地址里带了具体日期（如 2026-09-10），把它替换成 {date} 占位符，程序会按天自动填入。\n\n学校改版后地址可能变化，重新抓一次即可，不用等 App 更新。</string>
+
+    <!-- ==================== 外观与配色 ==================== -->
+    <string name="title_theme_settings">外观与配色</string>
+    <string name="theme_preset_title">主题色</string>
+    <string name="theme_preview_button">示例按钮</string>
+    <string name="theme_current">当前：%1$s</string>
+    <string name="theme_custom_pick">自定义颜色…</string>
+    <string name="theme_custom_title">选择颜色</string>
+    <string name="theme_note">主题色会应用到工具栏、按钮与课表表头。深色模式下会自动使用配套的提亮版本。\n课程块的颜色在课表里点开任意课程即可单独设置。</string>
+    <!-- 课表背景 -->
+    <string name="bg_title">课表背景</string>
+    <string name="bg_note">可以给课表换个底色，或用一张图片当底图（会自动加一层蒙版保证课程名看得清）。</string>
+    <string name="bg_mode_theme">跟随主题（默认）</string>
+    <string name="bg_mode_solid">纯色</string>
+    <string name="bg_mode_image">图片</string>
+    <string name="bg_pick_color">选择颜色…</string>
+    <string name="bg_pick_image">选择图片…</string>
+    <string name="bg_clear_image">清除图片</string>
+    <string name="bg_image_none">尚未选择图片</string>
+    <string name="bg_image_current">当前图片：%1$s</string>
+    <string name="bg_image_lost">图片已失效，请重新选择</string>
+
+    <!-- 表头与分割线 -->
+    <string name="line_title">表头与分割线</string>
+    <string name="line_note">日期/周数那一行、以及表格的分割线都可以单独改色。</string>
+    <string name="line_header_color">表头背景色</string>
+    <string name="line_grid_color">分割线颜色</string>
+    <string name="line_reset">恢复默认</string>
+
+    <string name="theme_blue">靛蓝</string>
+    <string name="theme_indigo">紫罗兰</string>
+    <string name="theme_teal">青绿</string>
+    <string name="theme_green">翠绿</string>
+    <string name="theme_orange">暖橙</string>
+    <string name="theme_red">绯红</string>
+    <string name="theme_purple">紫罗兰紫</string>
+    <string name="theme_pink">胭脂</string>
+
+    <!-- 课程块配色 -->
+    <string name="event_color_title">课程颜色</string>
+    <string name="event_color_default">默认</string>
+    <string name="event_color_default_hint">按课程名自动配色</string>
+
+    <!-- ==================== 导入向导 ==================== -->
+
+    <!-- 步骤条 -->
+    <string name="step_pick_file">选文件</string>
+    <string name="step_pick_file_hint">选择要导入的表格</string>
+    <string name="step_mapping">列映射</string>
+    <string name="step_mapping_hint">确认每一列的含义</string>
+    <string name="step_preview">预览</string>
+    <string name="step_preview_hint">检查并选择分组</string>
+    <string name="step_result">完成</string>
+    <string name="step_result_hint">查看导入结果</string>
+
+    <!-- 加载与错误 -->
+    <string name="loading_reading_file">正在打开文件…</string>
+    <string name="loading_parsing">正在解析课表…</string>
+    <string name="loading_importing">正在写入课表…</string>
+    <string name="unknown_file">未命名文件</string>
+    <string name="error_no_source">文件已失效，请返回第一步重新选择</string>
+    <string name="error_cannot_open_file">无法打开文件，可能是权限已失效，请重新选择</string>
+    <string name="error_parse">解析失败</string>
+    <string name="error_read">读取失败</string>
+    <string name="error_unexpected">出了点问题</string>
+    <string name="error_import_failed">导入失败，数据库未做任何修改</string>
+    <string name="error_no_course_column">还没有选择「课程名称」对应的列，缺少它无法生成课程</string>
+
+    <!-- 第一步：选文件 -->
+    <string name="incoming_file">已接收到文件</string>
+    <string name="pick_file_title">选择课表文件</string>
+    <string name="pick_file_body">支持从教务系统导出的 Excel 或 CSV 文件。选好后会先让你确认列的含义，再写入课表。</string>
+    <string name="action_pick_file">选择文件</string>
+    <!-- %1$s 由 TableReaders.SUPPORTED_EXTENSIONS 填充，避免两处各写一份格式列表 -->
+    <string name="pick_file_formats">支持格式：%1$s\n文件不会被上传，全部在本机解析。</string>
+
+    <!-- 课表应有格式（给别人照着填） -->
+    <string name="schedule_format_title">课表该长什么样</string>
+    <string name="schedule_format_rules">第一行是表头。必须有一列「课程名称」，以及任意一种时间表达：日期（推荐）/ 星期+节次 / 起止时间。\n其余列都可选：任课老师、上课地点、分组名称、周次、课程代码……列名不必逐字相同，下一步会让你核对列映射。\n每一行代表「一次上课」：同一门课跨 20 周，就写 20 行。</string>
+    <string name="schedule_format_example_title">示例（前两行）</string>
+    <string name="schedule_copy_template">复制示例 CSV</string>
+    <string name="schedule_share_template">发送示例 CSV</string>
+    <string name="schedule_format_tip">复制后粘进 Excel / WPS，按同样的列名填自己的课表，另存为 .csv 或 .xlsx 就能导入；也可以把这份示例直接发给同学。</string>
+    <string name="schedule_copied">示例已复制</string>
+    <string name="schedule_share_failed">分享失败：%1$s</string>
+
+    <!-- 第二步：列映射 —— 角色名（与 FieldRole 一一对应） -->
+    <string name="role_date">日期</string>
+    <string name="role_day_of_week">星期</string>
+    <string name="role_period">节次</string>
+    <string name="role_time_range">起止时间</string>
+    <string name="role_week">周次</string>
+    <string name="role_course_name">课程名称</string>
+    <string name="role_course_code">课程代码</string>
+    <string name="role_course_category">课程类别</string>
+    <string name="role_teaching_mode">授课方式</string>
+    <string name="role_content">教学内容</string>
+    <string name="role_teacher">任课老师</string>
+    <string name="role_teacher_title">职称</string>
+    <string name="role_location">上课地点</string>
+    <string name="role_group_name">分组名称</string>
+    <string name="role_group_count">分组数</string>
+    <string name="role_class_group">合班</string>
+    <string name="role_credit_hours">学时</string>
+    <string name="role_language">语种</string>
+    <string name="role_department">开课院系</string>
+    <string name="role_class_name">课堂名称</string>
+    <string name="role_student_count">人数</string>
+    <string name="role_remark">备注</string>
+
+    <string name="mapping_sample">样值：%1$s</string>
+    <string name="mapping_sample_empty">样值：—</string>
+    <string name="mapping_none">不映射</string>
+    <string name="mapping_blank_column">第 %1$d 列（无表头）</string>
+    <string name="mapping_sheet">工作表：%1$s</string>
+    <string name="mapping_header_row">表头在第 %1$d 行</string>
+    <string name="mapping_mapped_count">已映射 %1$d 项 / 共 %2$d 列</string>
+    <string name="mapping_required">必填</string>
+    <string name="mapping_title">确认列的含义</string>
+    <string name="mapping_note">程序已按表头自动匹配，请核对右侧样值是否符合预期，尤其是日期与节次。</string>
+    <string name="mapping_reparse">按新映射重新解析</string>
+
+    <!-- 第三步：预览 -->
+    <string name="preview_overview">解析结果</string>
+    <string name="preview_summary">解析出 %1$d 条课程记录，覆盖 %2$d 门课</string>
+    <string name="preview_weeks">学期范围：第 %1$d – %2$d 周</string>
+    <string name="preview_exams">其中考试安排 %1$d 条</string>
+    <string name="preview_range">时间跨度：%1$s → %2$s</string>
+    <string name="preview_skipped_header">已跳过 %1$d 行（点击查看原因）</string>
+    <string name="preview_skipped_placeholder">体育等占位行 %1$d 行（无时间地点，需另行选课）</string>
+    <string name="preview_skipped_duplicate">文件内重复 %1$d 行</string>
+    <string name="preview_skipped_invalid">缺关键信息 %1$d 行</string>
+    <string name="preview_warnings_header">有 %1$d 行需要注意</string>
+    <string name="preview_warning_line">第 %1$d 行：%2$s</string>
+    <string name="preview_warnings_more">…另有 %1$d 行</string>
+    <string name="preview_clusters">平行班 / 分组</string>
+    <string name="preview_clusters_note">同一门课有多个平行班时，请选出你所在的那个。不确定就保持「全部导入」，多导入可以随时删，少导入要到期末才发现。</string>
+
+    <!-- 分组选择 -->
+    <string name="cluster_multi_title">%1$d 门课在同一时段</string>
+    <string name="cluster_hint">%1$d 个平行选项</string>
+    <string name="cluster_import_all">全部导入</string>
+    <string name="cluster_import_all_hint">保留所有平行班，稍后在课表里按分组筛选</string>
+    <string name="cluster_import_none">都不导入</string>
+    <string name="cluster_import_none_hint">这门课本次不导入</string>
+    <string name="cluster_option_label">%1$s · %2$s</string>
+    <string name="cluster_option_times">共 %1$d 次</string>
+    <string name="cluster_option_from">%1$s 起</string>
+
+    <!-- 第四步：结果 -->
+    <string name="result_success">已导入 %1$d 条课程</string>
+    <string name="result_nothing_new">没有新增课程</string>
+    <string name="result_parsed">解析出 %1$d 条</string>
+    <string name="result_courses">覆盖 %1$d 门课</string>
+    <string name="result_weeks">学期范围：第 %1$d – %2$d 周</string>
+    <!--
+      不要说「其它来源」：同一份文件重导时命中的也是这条，
+      而同一间教室在不同来源里的写法确实不同（xlsx 写「3大(1层)」、网页写「3大」），
+      所以判据只能是「课名与时间相同」。文案对两种情形都要成立。
+    -->
+    <string name="result_skipped_cross_source">%1$d 条已存在（课名与上课时间相同，地点写法不同也认作同一条）</string>
+    <string name="result_skipped_dup_db">%1$d 条数据库中已存在</string>
+    <string name="result_skipped_cluster">%1$d 条按你的分组选择排除</string>
+    <string name="result_skipped_placeholder">%1$d 条体育等占位行</string>
+    <string name="result_skipped_file_dup">%1$d 条文件内重复</string>
+    <string name="result_skipped_invalid">%1$d 条缺少关键信息</string>
+
+    <!-- ==================== 随手复习 ==================== -->
+    <string name="review_title">随手复习</string>
+    <string name="settings_review">随手复习</string>
+    <string name="settings_review_desc">导入 AI 题库，滑动答题，锁屏也能刷</string>
+    <string name="menu_review">随手复习</string>
+
+    <!-- 看板 -->
+    <string name="review_stat_total">总做题数</string>
+    <string name="review_stat_today">今日做题</string>
+    <string name="review_stat_streak">连续打卡</string>
+    <string name="review_stat_accuracy">总正确率</string>
+    <string name="review_stat_mastered">已掌握</string>
+    <string name="review_chart_title">近 7 天做题量</string>
+    <string name="review_course_stats_title">各课程正确率</string>
+    <string name="review_no_data">还没有数据，做完一组题就会出现在这里</string>
+    <string name="review_start">开始练习</string>
+    <string name="review_today_courses">今天有课：%1$s · 这些课的题会优先出</string>
+    <string name="review_import">导入题库</string>
+    <string name="review_settings">设置</string>
+    <string name="review_filter_course_all">全部课程</string>
+    <string name="review_filter_tag_all">全部标签</string>
+    <string name="review_packs_title">题库包</string>
+    <string name="review_pack_empty">还没有题库包。点「导入题库」选一个 JSON 文件；页底有格式说明和可复制的模板，可以直接发给 AI 让它按格式出题。</string>
+    <string name="review_pack_delete">删除</string>
+    <string name="review_pack_count">%1$d 个题库包</string>
+    <string name="review_count_value">%1$d</string>
+    <string name="review_decrease">−</string>
+    <string name="review_increase">+</string>
+    <string name="review_pack_meta">%1$s · %2$d 题 · %3$s 导入</string>
+    <string name="review_pack_unknown_author">未知来源</string>
+    <string name="review_exam_entry">设置考试日期</string>
+    <string name="review_mastered_value">%1$d / %2$d</string>
+    <string name="review_accuracy_value">%1$d%%</string>
+    <string name="review_course_stat_line">%1$s · %2$d%%（%3$d / %4$d 题）</string>
+    <string name="review_course_stat_value">正确率 %1$d%% · 掌握 %2$d/%3$d</string>
+    <string name="review_tag_label">标签：%1$s</string>
+    <string name="review_course_label">课程：%1$s</string>
+
+    <!-- 成就提示 -->
+    <string name="review_hint_encourage">正确率还在爬坡，慢慢来，每道错题都会在解析里讲清楚。</string>
+    <string name="review_hint_on_fire">状态火热！正确率超过 90%，可以挑战更多题量了。</string>
+    <string name="review_hint_streak">连续打卡 %1$d 天，徽章已解锁 🎉</string>
+
+    <!-- 答题 -->
+    <string name="review_session_title">随手复习</string>
+    <string name="review_progress">第 %1$d / %2$d 题</string>
+    <string name="review_submit">提交答案</string>
+
+    <!-- 应用锁 -->
+    <string name="app_lock_title">应用锁</string>
+    <string name="app_lock_gate_title">先答一题，再打开「%1$s」</string>
+    <string name="app_lock_correct">回答正确，正在打开…</string>
+    <string name="app_lock_wrong">答错了没关系，正在打开…</string>
+    <string name="app_lock_skip">先跳过</string>
+    <string name="app_lock_continue">继续使用「%1$s」</string>
+    <string name="app_lock_penalty">答错了：%1$s 锁定 %2$s</string>
+    <string name="app_lock_setting_penalty">答错惩罚：错一题就锁定这个应用一段时间</string>
+    <string name="app_lock_setting_penalty_minutes">锁定 %1$d 分钟（点这里切换 1/3/5/10/15 分钟）</string>
+    <string name="app_lock_setting_streak">连对解锁：答错后要连续答对才放行（替代倒计时）</string>
+    <string name="app_lock_setting_streak_required">需连续答对 %1$d 题（点这里切换 1/2/3）</string>
+    <string name="app_lock_streak_hint">再连续答对 %1$d 题解锁「%2$s」</string>
+    <string name="app_lock_streak_done">连续答对够了，正在放行…</string>
+    <string name="app_lock_retry">再答一题</string>
+    <string name="app_lock_clear_all">清除全部锁定状态（连错计数一并清零）</string>
+    <string name="app_lock_cleared">已清除全部锁定状态</string>
+    <string name="app_lock_escalated">答错了：%1$s 锁定 %2$s（连错第 %3$d 次，时长已翻倍）</string>
+    <string name="app_lock_strict_hint">严格模式：答完这一题才能过去</string>
+    <string name="app_lock_service_desc">用于在你打开指定的应用前，先弹一道复习题。只读取「切换到了哪个应用」这一事件，不读取屏幕内容。</string>
+    <string name="app_lock_search">搜索应用</string>
+    <string name="app_lock_empty">没有找到应用</string>
+    <string name="app_lock_count">已锁定 %1$d 个应用</string>
+    <string name="app_lock_setting_enable">应用锁：打开指定应用前先复习一题</string>
+    <string name="app_lock_setting_strict">严格模式：不答完不能进（返回键无效）</string>
+    <string name="app_lock_setting_manage">管理锁定的应用</string>
+    <string name="app_lock_setting_service">授权悬浮窗</string>
+    <string name="app_lock_setting_service_off">还需要「悬浮窗」权限：没有它，后台就拉不起复习页（点下面的按钮去开）。</string>
+    <string name="app_lock_setting_service_on">悬浮窗已授权。</string>
+    <string name="app_lock_monitor_channel">应用锁</string>
+    <string name="app_lock_monitor_channel_desc">让应用锁在后台保持工作</string>
+    <string name="app_lock_monitor_title">应用锁运行中</string>
+    <string name="app_lock_monitor_text">打开被锁应用前会先弹一道复习题</string>
+    <string name="app_lock_need_setup">应用锁需要「使用情况访问」和「悬浮窗」两项权限才能生效</string>
+
+    <!-- 考试加权曲线 -->
+    <string name="exam_weight_entry">考试加权曲线（离考试越近越重）</string>
+    <string name="exam_weight_urgent">考前 3 天内</string>
+    <string name="exam_weight_near">4–7 天</string>
+    <string name="exam_weight_soon">8–14 天</string>
+    <string name="exam_weight_value">×%1$.1f</string>
+    <string name="exam_weight_preview">考前 3 天 ×%1$.1f · 一周内 ×%2$.1f · 两周内 ×%3$.1f（步进 0.5，范围 0.5–5.0）</string>
+    <string name="exam_weight_reset">恢复默认</string>
+    <string name="review_exam_import">从课表读取</string>
+    <string name="review_exam_imported">已从课表读取 %1$d 个考试日期</string>
+    <string name="review_exam_import_none">课表里没有找到「考试」记录</string>
+    <string name="app_lock_cooldown">答完后 %1$d 分钟内不再拦</string>
+    <string name="app_lock_usage_gate">按使用时长拦截（需要「使用情况访问」）</string>
+    <string name="app_lock_usage_status_on">已授权 · 每用 %1$d 秒拦一次（点这里切换 1 / 10 / 60 秒）</string>
+    <string name="app_lock_usage_status_off">未授权「使用情况访问」：只能按「每次打开」拦</string>
+    <string name="app_lock_usage_grant">授权使用情况访问</string>
+    <string name="app_lock_today_usage">今天已用 %1$s</string>
+    <string name="review_multi_hint">可多选</string>
+    <string name="review_card_known">记住了</string>
+    <string name="review_card_unknown">还不熟</string>
+    <string name="review_collapse">收起</string>
+    <string name="review_expand">展开解析</string>
+    <string name="review_result_correct">回答正确</string>
+    <string name="review_result_wrong">回答错误</string>
+    <string name="review_result_partial">部分正确（按错误计）</string>
+    <string name="review_result_missed">漏选：%1$s</string>
+    <string name="review_result_extra">多选：%1$s</string>
+    <string name="review_result_answer">正确答案：%1$s</string>
+    <string name="review_explanation_empty">暂无解析</string>
+    <string name="review_overall_explanation">整体解释：%1$s</string>
+    <string name="review_terms_title">名词解释</string>
+    <string name="review_principle_title">原理：%1$s</string>
+
+    <!-- 学习进度（知识体系） -->
+    <string name="review_progress_title">学习进度</string>
+    <string name="review_progress_intro">设置每门课学到第几课时：出题只从「已学 + 马上要学（+1 课时）」里挑。老师整体赶进度时用「整体提前」，不必改题库；课程改名/换教材时用「继承进度」把旧进度搬过来。</string>
+    <string name="review_progress_shift_later">全部往后 1 课时</string>
+    <string name="review_progress_shift_earlier">全部提前 1 课时</string>
+    <string name="review_progress_empty">还没有课程。先导入课表或题库，再回来设置进度。</string>
+    <string name="review_progress_edit">设置进度</string>
+    <string name="review_progress_checklist">按课表勾选</string>
+    <string name="review_progress_lessons_intro">下面是课表里这门课的上课记录（教学内容 + 日期）。已经上过的日期默认勾上，请核对：没讲到的那次取消勾选即可。</string>
+    <string name="review_progress_lessons_empty">课表里没有这门课的上课记录，只能用手动「设置进度」。</string>
+    <string name="review_progress_lessons_summary">已勾选 %1$d / 共 %2$d 次课</string>
+    <string name="review_progress_lessons_item">第 %1$d 次 · %2$s　%3$s</string>
+    <string name="review_progress_inherit">继承进度</string>
+    <string name="review_progress_learned">已学课时</string>
+    <string name="review_progress_total">总课时（0 = 未知）</string>
+    <string name="review_progress_offset">整体提前（负 = 延后）</string>
+    <string name="review_progress_preview">会出到第 %1$d 课时（已学 %2$d + 提前 %3$d + 马上要学 1）</string>
+    <string name="review_progress_row">已学 %1$d / 共 %2$d 课时 · 提前 %3$d · 题库 %4$d 题%5$s</string>
+    <string name="review_progress_range">（第 %1$d–%2$d 课时）</string>
+    <string name="review_progress_saved">已保存</string>
+    <string name="review_progress_inherit_title">从这门课继承进度</string>
+    <string name="review_progress_inherit_none">其它课程还没有设置进度</string>
+    <string name="review_progress_inherited">已继承「%1$s」的进度</string>
+    <string name="review_progress_entry">学习进度</string>
+    <string name="review_progress_shifted">已调整全部课程（%1$+d 课时）</string>
+    <string name="review_finish">完成</string>
+    <string name="review_summary">本次练习 %1$d 题，答对 %2$d 题</string>
+    <string name="review_empty_session">题库还是空的，先导入一份题库再开始练习。</string>
+    <string name="review_select_first">请先选择答案</string>
+    <string name="review_next_hint">向右滑动看下一题，或点「完成」回到看板</string>
+    <string name="review_card_no_answer">知识卡不计对错，按你的自评安排复习间隔</string>
+
+    <!-- 导入 -->
+    <string name="review_import_title">导入题库</string>
+    <string name="review_import_intro">选一个题库 JSON 文件（schema_version 3）。解析全在本机完成，文件不会上传。没有现成题库？页面底部有格式说明和模板，复制后发给 AI 让它按格式出题。</string>
+    <string name="review_import_pick">选择 JSON 文件</string>
+    <string name="review_import_preview_title">导入预览</string>
+    <string name="review_import_confirm">确认导入</string>
+    <string name="review_import_summary">共 %1$d 题 · 合法 %2$d 题 · 重复 %3$d 题 · 错误 %4$d 题</string>
+    <string name="review_import_will">本次将写入 %1$d 题</string>
+    <string name="review_import_nothing">没有可写入的新题</string>
+    <string name="review_import_errors_title">不合格的题</string>
+    <string name="review_import_dups_title">重复的题（会跳过）</string>
+    <string name="review_import_error_line">第 %1$d 题：%2$s</string>
+    <string name="review_import_done">已导入 %1$d 题</string>
+    <string name="review_import_failed">导入失败：%1$s</string>
+    <string name="review_import_reading">正在解析…</string>
+    <string name="review_import_dup_id">题库里已有相同 id 的题</string>
+    <string name="review_import_dup_hash">题库里已有同一道题（题干重复）</string>
+    <string name="review_import_dup_item">「%1$s」：%2$s</string>
+    <string name="review_import_format_title">题库格式（转给要出题的人）</string>
+    <string name="review_import_format_rules">只有一个顶层字段是必填的：schema_version = 3，外加 questions 数组。\n\n· type：single_choice / multiple_choice / knowledge_card\n· single_choice：answer 是字符串，必须是 options 里的一项\n· multiple_choice：answer 是数组，至少 2 项，且都在 options 内\n· knowledge_card：写 content 正文即可，不要 options / answer\n· option_explanations：键必须与 options 完全一致（知识卡不需要）\n· id 可省略，省略时按「课程 + 题干」生成；重复的题会被自动跳过</string>
+    <string name="review_import_format_example_title">最小示例（下面是可复制的完整模板）</string>
+    <string name="review_import_copy_template">复制模板</string>
+    <string name="review_import_share_template">发送文件</string>
+    <string name="review_import_format_tip">把模板粘给 AI，说「按这个结构生成 50 道内科学题」，产出的 JSON 就能直接导入。一题任何一条规则不合格都会被整题跳过，并在导入预览里列出题号和原因。</string>
+    <string name="review_import_copied">模板已复制，粘给 AI 即可</string>
+    <string name="review_import_share_failed">分享失败：%1$s</string>
+    <string name="review_import_invalid_json">文件不是合法的题库 JSON</string>
+    <string name="review_import_open_failed">读取失败：打不开所选文件，请从「文件」应用或微信里重新选择一次</string>
+    <string name="review_import_more_errors">…另有 %1$d 条</string>
+
+    <!-- 设置 -->
+    <string name="review_settings_title">复习设置</string>
+    <string name="review_setting_size">每次练习题量</string>
+    <string name="review_setting_size_value">每次 %1$d 题</string>
+    <string name="review_setting_shuffle">随机打乱选项顺序</string>
+    <string name="review_setting_fixed_seed">固定洗牌种子（同一题每次顺序相同）</string>
+    <string name="review_setting_lock_basic">锁屏复习（到点提醒）</string>
+    <string name="review_setting_lock_enhanced">锁屏时直接弹出复习页（可滑动切题）</string>
+    <string name="review_setting_lock_delay">亮屏后等 2 秒再弹（想先看一眼时间时打开；默认关）</string>
+    <string name="review_setting_lock_hint">想让锁屏上直接答题，系统里需要打开这三项：\n1) 锁屏显示（vivo：设置 → 应用与权限 → 权限管理 → 锁屏显示 → 勾选 UniSchedule；小米叫「锁屏显示」，OPPO 叫「锁屏显示/后台弹出」）\n2) 全屏通知（下面的按钮直达）\n3) 锁屏通知＝显示全部内容（设置 → 通知）\n少第 1 项时：亮屏只出通知，点一下才进整页。</string>
+    <string name="review_setting_lock_test">立即发一条锁屏复习</string>
+    <string name="review_setting_lock_posted">已投递：锁屏时直接弹出复习页，未锁屏时显示通知。若没出现，请检查通知权限。</string>
+    <string name="review_setting_lock_posted_no_fullscreen">已投递通知，但系统没授予「全屏通知」权限，锁屏上不会自动弹出整页。可在系统设置 → 通知 → UniSchedule 里允许全屏/锁屏显示。</string>
+    <string name="review_setting_lock_no_data">今天没有可以出锁屏题的题目</string>
+    <string name="review_lock_reason_disabled">锁屏复习开关是关着的</string>
+    <string name="review_lock_reason_permission">没有通知权限，锁屏复习无法投递。请到系统设置里允许 UniSchedule 发通知。</string>
+    <string name="review_lock_reason_empty">题库里还没有题（知识卡不进锁屏），先导入一份题库。</string>
+    <string name="review_lock_reason_none_due">题库里有题，但今天都还没到期 —— 你已经练过一轮了，明天会重新出现。</string>
+    <string name="review_setting_overlay_on">悬浮窗权限已开启。系统的「锁屏显示」也打开后，亮屏时复习页会直接盖上锁屏。</string>
+    <string name="review_setting_overlay_off">悬浮窗权限未开启。它只是兜底：真正决定能不能盖住锁屏的是系统的「锁屏显示」授权（见下方说明）。</string>
+    <string name="review_setting_overlay_open">去开启「悬浮窗」权限</string>
+    <string name="review_setting_overlay_note">想做到「亮屏直接整页」，关键是系统里的「锁屏显示」授权：vivo 在 设置 → 应用与权限 → 权限管理 → 锁屏显示（不同 ROM 名称不同）。打开后锁屏上会直接弹出复习页；此外还需允许 UniSchedule 的「全屏通知」。悬浮窗只是备用方案。</string>
+    <string name="review_overlay_course">%1$s · 锁屏复习</string>
+    <string name="review_overlay_more">在 App 里滑动复习</string>
+    <string name="review_overlay_later">稍后</string>
+    <string name="review_setting_fullscreen_open">去系统设置允许「全屏通知」</string>
+    <string name="review_setting_fullscreen_off">系统还没允许「全屏通知」：锁屏时只会显示通知，不会自动弹出整页。点下面的按钮去开启（设置 → 通知 → UniSchedule → 全屏通知）。</string>
+
+    <!-- 锁屏 -->
+    <string name="review_lock_secure_warning">当前设备启用了安全锁屏，滑动功能可能受限</string>    <string name="review_lock_close">关闭</string>
+    <string name="review_lock_snooze">稍后 %1$d 分钟</string>
+    <string name="review_lock_snoozed">%1$d 分钟内不再弹锁屏复习</string>
+    <string name="review_setting_lock_delay_seconds">亮屏后等 %1$d 秒再弹（点这里切换 1/2/3/5/8 秒）</string>
+    <string name="review_lock_progress">锁屏复习 %1$d / %2$d</string>
+    <string name="review_lock_title">随手复习</string>
+    <string name="review_lock_course">%1$s · 随手复习</string>
+    <string name="review_lock_hint">点选即答 · 详情见 App</string>
+    <string name="review_lock_hint_open">点这里打开复习页，可滑动切题</string>
+    <string name="review_lock_option">%1$s. %2$s</string>
+    <string name="review_lock_answered">已记录，继续加油</string>
+
+    <!-- 考试日期 -->
+    <string name="review_exam_title">考试日期</string>
+    <string name="review_exam_intro">设置后，临近考试的课程会优先出题（≤3 天 ×3，4–7 天 ×2，8–14 天 ×1.5）。</string>
+    <string name="review_exam_unset">未设置</string>
+    <string name="review_exam_clear">清除</string>
+    <string name="review_exam_set">设置</string>
+    <string name="review_exam_none">题库里还没有课程，先导入题库。</string>
+    <string name="review_exam_saved">已保存</string>
+    <string name="review_pick_course">选择课程</string>
+    <string name="review_pick_tag">选择标签</string>
+    <string name="review_no_tags">题库里没有标签</string>
+</resources>

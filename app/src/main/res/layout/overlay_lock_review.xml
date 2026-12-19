@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  锁屏复习「悬浮窗」：直接用 TYPE_APPLICATION_OVERLAY 画在锁屏之上。
+
+  与通知的区别：通知要先下拉/展开，这个窗口在亮屏瞬间就出现，点一下就作答。
+  与 Activity 的区别：Activity 会被 vivo 的锁屏窗口压在下面（实测），
+  而带 SYSTEM_ALERT_WINDOW 的 overlay 窗口层级在锁屏之上。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="12dp"
+    android:layout_marginTop="48dp"
+    android:layout_marginEnd="12dp"
+    android:background="@drawable/bg_lock_overlay"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:id="@+id/tvOverlayCourse"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/brand_on_surface_variant"
+        android:textSize="12sp"
+        tools:text="内科学 · 锁屏复习" />
+
+    <TextView
+        android:id="@+id/tvOverlayStem"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:maxLines="4"
+        android:textColor="@color/brand_on_surface"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        tools:text="急性心梗最早升高的标志物是？" />
+
+    <TextView
+        android:id="@+id/tvOverlayOptionA"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_notif_option"
+        android:padding="12dp"
+        android:textColor="@color/brand_on_surface"
+        android:textSize="15sp"
+        tools:text="A. 肌红蛋白" />
+
+    <TextView
+        android:id="@+id/tvOverlayOptionB"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_notif_option"
+        android:padding="12dp"
+        android:textColor="@color/brand_on_surface"
+        android:textSize="15sp"
+        tools:text="B. 肌钙蛋白" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tvOverlayMore"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:padding="8dp"
+            android:text="@string/review_overlay_more"
+            android:textColor="@color/brand_primary"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/tvOverlayClose"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:padding="8dp"
+            android:text="@string/review_overlay_later"
+            android:textColor="@color/brand_on_surface_variant"
+            android:textSize="13sp" />
+    </LinearLayout>
+</LinearLayout>

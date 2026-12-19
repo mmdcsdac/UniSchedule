@@ -1,0 +1,433 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  UniSchedule 清单文件。
+
+  【增量策略】本文件按 Phase 逐步长出来，避免声明尚不存在的类导致编译失败：
+    Phase 0 (本文件)  : Application / MainActivity / ImportWizardActivity
+    Phase 3           : ImportWizardActivity 的 VIEW / SEND intent-filter 已就位
+    Phase 5           : 追加 READ_CALENDAR / WRITE_CALENDAR（已在下方声明）
+    Phase 6           : 追加 ReminderAlarmReceiver / BootCompletedReceiver / WorkManager 初始化
+    Phase 7           : 追加 FileProvider（分享导出文件）
+    Phase 8           : 追加 WebViewActivity / SettingsActivity / 桌面小组件 Receiver
+
+  权限可以提前声明（多声明不影响运行，只是安装时可见），
+  但四大组件不能提前声明——指向不存在的类会在编译期直接报错。
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- ========== 应用锁：使用情况访问 ========== -->
+    <!--
+      必须在清单里声明 PACKAGE_USAGE_STATS，系统「有权查看使用情况的应用」
+      列表里才会出现本应用 —— 否则用户根本找不到可以授权的开关
+      （AppOps 走的是「特殊权限」，不声明就不在列表里）。
+      它是签名级权限，只加声明拿不到，仍需用户手动授权。
+    -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
+
+    <!--
+      Android 11+ 的包可见性：不声明 <queries> 就只能看到系统认为「相关」的应用，
+      应用锁列表会出现「应用不全」。这里显式声明要查询带启动图标的应用。
+    -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+        </intent>
+    </queries>
+
+    <!-- ========== Phase 8: WebView 网站导航 ========== -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- ========== Phase 5: 系统日历读写（运行时危险权限） ========== -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
+
+    <!-- ========== Phase 6: 闹铃与提醒 ========== -->
+    <!--
+      精确闹钟（Android 12+）。
+
+      **SCHEDULE_EXACT_ALARM 刻意不写 maxSdkVersion**：早先写了 maxSdkVersion=32，
+      以为 API 33+ 由 USE_EXACT_ALARM 覆盖 —— 但 USE_EXACT_ALARM 只自动授予
+      「核心功能就是闹钟/日历」的应用，课程表类 App 在多数机型上拿不到。
+      结果 canScheduleExactAlarms() 恒为 false，代码静默降级成非精确闹钟，
+      在国产 ROM 的省电策略下被推迟到「维护窗口」——
+      现象就是「打开 App 才看到通知」。用户可以在系统设置里手动授予
+      SCHEDULE_EXACT_ALARM，所以这个声明必须覆盖所有版本。
+    -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- 锁屏全屏响铃（闹铃形态）。无此权限时系统自动降级为普通横幅 -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+
+    <!--
+      随手复习的「亮屏直接整页」：Android 10+ 默认禁止后台启动 Activity，
+      而持有 SYSTEM_ALERT_WINDOW 是官方豁免之一（另一个是闹钟/来电类）。
+      这是**特殊权限**，安装后默认关闭，必须由用户在系统设置里手动开启
+      （设置页有直达入口，见 ReviewSettingsActivity）。
+      没开启时功能不受影响，只是退化成「锁屏通知 + 点一下」。
+    -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- 请求忽略电池优化：不豁免的话 Doze 会把闹钟推迟到「维护窗口」，
+         上课提醒可能晚十几分钟才响（设置页有引导入口） -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- 响铃前台服务：把闹铃音真正放出来（不依赖全屏页能否弹出） -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <!-- Android 14+ 的 specialUse：vivo 等 ROM 对 mediaPlayback 类型的前台服务
+         查得很严，多声明一个专门给「闹铃响铃」用的类型，兼容性更好 -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+
+    <!-- 注：读取用户选中的课程表走 SAF（ACTION_OPEN_DOCUMENT），无需任何存储权限 -->
+
+    <application
+        android:name=".UniScheduleApp"
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:theme="@style/Theme.UniSchedule.Splash"
+        tools:targetApi="31">
+
+        <!-- 主界面：底部导航骨架，课表 Tab 在 Phase 4 落地 -->
+        <activity
+            android:name=".ui.MainActivity"
+            android:exported="true"
+            android:theme="@style/Theme.UniSchedule.Splash"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!--
+          Phase 3 导入向导（Phase 0 先用占位实现，保证导航闭环可验收）。
+          exported=true 让用户可以从"文件"应用直接用 UniSchedule 打开课程表文件。
+        -->
+        <activity
+            android:name=".ui.importwizard.ImportWizardActivity"
+            android:exported="true"
+            android:label="@string/title_import_wizard"
+            android:parentActivityName=".ui.MainActivity"
+            android:theme="@style/Theme.UniSchedule">
+            <!--
+              scheme 必须显式写出来：SAF 选中的文件都是 content:// ，
+              只写 mimeType 不写 scheme 时部分 ROM 匹配不上，
+              而且 lint 会报 AppLinkUrlError。
+            -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="text/csv" />
+                <data android:mimeType="text/comma-separated-values" />
+                <data android:mimeType="text/calendar" />
+                <data android:mimeType="application/vnd.ms-excel" />
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <!--
+                  这里刻意从 `text/*` + `application/*` 收窄成具体类型：
+                  原先的宽泛声明会把「用其它应用打开 JSON 题库」也抢过来，
+                  结果是选 JSON 进了课表导入向导。收窄后 JSON 交给
+                  ReviewImportActivity（见下面的「随手复习」声明）。
+                -->
+                <data android:mimeType="text/csv" />
+                <data android:mimeType="text/comma-separated-values" />
+                <data android:mimeType="text/calendar" />
+                <data android:mimeType="application/vnd.ms-excel" />
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+            </intent-filter>
+        </activity>
+
+        <!--
+          随手复习：题库导入（唯一的题库数据入口）。
+
+          exported=true 让用户能从微信/QQ/文件管理器「用其它应用打开」一个 .json 题库文件：
+          微信保存的题库通常报 application/json 或 text/plain，两种都收。
+        -->
+        <activity
+            android:name=".ui.review.ReviewImportActivity"
+            android:exported="true"
+            android:label="@string/review_import_title"
+            android:parentActivityName=".ui.MainActivity"
+            android:theme="@style/Theme.UniSchedule">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="application/json" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/json" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
+        <!-- 随手复习首页（统计看板 + 题库包管理） -->
+        <activity
+            android:name=".ui.review.ReviewHomeActivity"
+            android:exported="false"
+            android:label="@string/review_title"
+            android:parentActivityName=".ui.MainActivity"
+            android:theme="@style/Theme.UniSchedule" />
+
+        <!-- 软件内滑动答题 -->
+        <activity
+            android:name=".ui.review.ReviewSessionActivity"
+            android:exported="false"
+            android:label="@string/review_session_title"
+            android:parentActivityName=".ui.review.ReviewHomeActivity"
+            android:theme="@style/Theme.UniSchedule" />
+
+        <!-- 学习进度（知识体系）：哪些课时学过、整体提前几课时、课程改名时继承进度 -->
+        <activity
+            android:name=".ui.review.ReviewProgressActivity"
+            android:exported="false"
+            android:label="@string/review_progress_title"
+            android:parentActivityName=".ui.review.ReviewHomeActivity"
+            android:theme="@style/Theme.UniSchedule" />
+
+        <!-- 应用锁：勾选「打开前要先复习」的应用 -->
+        <activity
+            android:name=".ui.review.AppLockAppsActivity"
+            android:exported="false"
+            android:label="@string/app_lock_title"
+            android:parentActivityName=".ui.review.ReviewSettingsActivity"
+            android:theme="@style/Theme.UniSchedule" />
+
+        <!-- 应用锁拦截页：单独任务栈，不留在最近任务里 -->
+        <activity
+            android:name=".ui.review.AppGateActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:taskAffinity="com.unischedule.applock"
+            android:theme="@style/Theme.UniSchedule" />
+
+        <!-- 应用锁的守门进程：使用情况访问 + 前台服务轮询（不用无障碍） -->
+        <service
+            android:name=".review.lock.AppLockMonitorService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse" />
+
+        <receiver
+            android:name=".review.lock.AppLockBootReceiver"
+            android:enabled="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- 复习设置 -->
+        <activity
+            android:name=".ui.review.ReviewSettingsActivity"
+            android:exported="false"
+            android:label="@string/review_settings_title"
+            android:parentActivityName=".ui.review.ReviewHomeActivity"
+            android:theme="@style/Theme.UniSchedule" />
+
+        <!--
+          增强锁屏复习：锁屏之上直接滑动切题。
+          不申请 SYSTEM_ALERT_WINDOW —— 用的就是平台标准的 showWhenLocked。
+        -->
+        <activity
+            android:name=".ui.review.LockScreenReviewActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:showWhenLocked="true"
+            android:taskAffinity="com.unischedule.lockreview"
+            android:theme="@style/Theme.UniSchedule"
+            android:turnScreenOn="true" />
+
+        <!--
+          锁屏通知里点 A / B 之后写回记录（exported=false：只由我们自己的 PendingIntent 触发）
+        -->
+        <receiver
+            android:name=".review.lock.LockAnswerReceiver"
+            android:exported="false" />
+
+        <!--
+          注：亮屏触发（LockScreenTriggerReceiver）**不在清单里注册**。
+          Android 8 起 ACTION_SCREEN_ON 这类隐式广播不会投递给静态注册的接收器，
+          只认运行时注册（见 UniScheduleApp.registerLockScreenTrigger）。
+        -->
+
+        <!-- Phase 5：日历同步（导出到系统日历 / 从系统日历导入） -->
+        <activity
+            android:name=".ui.calendar.CalendarSyncActivity"
+            android:exported="false"
+            android:label="@string/title_calendar_sync"
+            android:parentActivityName=".ui.MainActivity"
+            android:theme="@style/Theme.UniSchedule" />
+
+        <!-- Phase 6：上课提醒 -->
+        <activity
+            android:name=".ui.reminder.ReminderSettingsActivity"
+            android:exported="false"
+            android:label="@string/title_reminder_settings"
+            android:parentActivityName=".ui.MainActivity"
+            android:theme="@style/Theme.UniSchedule" />
+
+        <!-- Phase 7：导出文件的 FileProvider。authorities 必须与 ExportActivity 里一致 -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+        <!-- Phase 7：导出课表 -->
+        <activity
+            android:name=".ui.export.ExportActivity"
+            android:exported="false"
+            android:label="@string/title_export"
+            android:parentActivityName=".ui.MainActivity"
+            android:theme="@style/Theme.UniSchedule" />
+
+        <!-- Phase 8：应用内浏览器（书签点开的落地页） -->
+        <activity
+            android:name=".ui.web.WebViewActivity"
+            android:exported="false"
+            android:parentActivityName=".ui.MainActivity"
+            android:theme="@style/Theme.UniSchedule" />
+
+        <!-- 线上导入（教务系统） -->
+        <activity
+            android:name=".ui.network.NetworkImportActivity"
+            android:exported="false"
+            android:label="@string/title_network_import"
+            android:parentActivityName=".ui.MainActivity"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.UniSchedule" />
+
+        <!-- 外观与配色 -->
+        <activity
+            android:name=".ui.theme.ThemeSettingsActivity"
+            android:exported="false"
+            android:label="@string/title_theme_settings"
+            android:parentActivityName=".ui.MainActivity"
+            android:theme="@style/Theme.UniSchedule" />
+
+        <!-- 作息时间设置（夏/冬令时课表时间可编辑） -->
+        <activity
+            android:name=".ui.period.PeriodSettingsActivity"
+            android:exported="false"
+            android:label="@string/title_period_settings"
+            android:parentActivityName=".ui.MainActivity"
+            android:theme="@style/Theme.UniSchedule" />
+
+        <!-- 全屏响铃页（上课提醒的闹铃形态）：锁屏可展示、不进入最近任务 -->
+        <activity
+            android:name=".ui.reminder.AlarmRingActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:showWhenLocked="true"
+            android:taskAffinity="com.unischedule.alarmring"
+            android:theme="@style/Theme.UniSchedule"
+            android:turnScreenOn="true" />
+
+        <!-- Phase 8：今日课程桌面小组件 -->
+        <receiver
+            android:name=".widget.TodayClassesWidget"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/today_classes_widget_info" />
+        </receiver>
+
+        <!-- 小组件列表数据服务。exported 按平台要求显式声明 -->
+        <service
+            android:name=".widget.TodayClassesWidget$TodayClassesService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+
+        <!-- 响铃时发通知。exported=false：只由系统闹钟（通过 PendingIntent）触发 -->
+        <receiver
+            android:name=".reminder.AlarmReceiver"
+            android:exported="false" />
+
+        <!-- 待办提醒闹钟 -->
+        <receiver
+            android:name=".data.todo.TodoAlarmReceiver"
+            android:exported="false" />
+
+        <!--
+          精确闹钟权限被恢复 → 立刻把闹钟排回来。
+
+          系统在撤销 SCHEDULE_EXACT_ALARM 时会**静默取消本应用全部精确闹钟**，
+          没有这个监听，应用会一直以为闹钟还在（设置页的诊断行显示得还挺健康），
+          实际一条都没有 —— 只有用户下次打开应用才恢复。
+          该广播是系统发出的受保护广播，onlyGranted=true 表明只在"恢复"时触发。
+        -->
+        <receiver
+            android:name=".reminder.ExactAlarmPermissionReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- 响铃前台服务：由闹钟唤醒，播放闹铃音直到用户关闭 -->
+        <service
+            android:name=".reminder.AlarmRingService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback|specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="上课提醒闹铃响铃" />
+        </service>
+
+        <!--
+          开机 / 应用升级 / 改时间 / 改时区后重排闹钟。
+          这四种情况都会让已排的闹钟整体失效（闹钟不跨重启存活；
+          覆盖安装后系统清空闹钟；RTC 闹钟依赖绝对时间）。
+        -->
+        <receiver
+            android:name=".reminder.BootCompletedReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <!-- 覆盖安装/升级：旧版漏了这条，升级后闹钟就再也没被重建过 -->
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <!-- 用户手动改时间或自动校时：RTC 闹钟的绝对时刻已错位 -->
+                <action android:name="android.intent.action.TIME_SET" />
+                <!-- 时区变化：课表 start_time 的当地语义随之改变 -->
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+    </application>
+
+</manifest>

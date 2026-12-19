@@ -1,0 +1,66 @@
+{
+  "schema_version": 3,
+  "pack": {
+    "pack_id": "demo_internal_medicine_2026",
+    "pack_name": "内科学 · 心血管专项（示例）",
+    "author": "DeepSeek（示例数据）",
+    "created_at": "2026-11-09"
+  },
+  "questions": [
+    {
+      "id": "q_mi_marker_earliest",
+      "course": "内科学",
+      "type": "single_choice",
+      "stem": "急性心肌梗死发生后，最早升高的心肌损伤标志物是？",
+      "options": ["肌红蛋白", "肌钙蛋白", "CK-MB", "LDH"],
+      "answer": "肌红蛋白",
+      "option_explanations": {
+        "肌红蛋白": "发病后 1–2 小时即升高，是最早升高的标志物，但特异性差。",
+        "肌钙蛋白": "3–4 小时升高，特异性最高，是确诊与危险分层的首选。",
+        "CK-MB": "4 小时左右升高，可用于判断再梗死。",
+        "LDH": "升高晚、特异性差，现已基本不用。"
+      },
+      "tip": "「最早」看肌红蛋白，「最特异」看肌钙蛋白 —— 题干问的永远是这两个之一。",
+      "tags": ["心血管", "标志物"],
+      "difficulty": 2
+    },
+    {
+      "id": "q_af_features",
+      "course": "内科学",
+      "type": "multiple_choice",
+      "stem": "下列哪些是心房颤动的典型心电图表现？",
+      "options": ["P 波消失代之以 f 波", "RR 间期绝对不规则", "QRS 波群宽大畸形", "心室率多在 100–160 次/分"],
+      "answer": ["P 波消失代之以 f 波", "RR 间期绝对不规则"],
+      "option_explanations": {
+        "P 波消失代之以 f 波": "房颤的定义性表现，f 波频率 350–600 次/分。",
+        "RR 间期绝对不规则": "房室传导随机，因此心室律绝对不齐。",
+        "QRS 波群宽大畸形": "这是室性心律失常或束支传导阻滞的表现，房颤 QRS 通常窄（除非伴差异传导）。",
+        "心室率多在 100–160 次/分": "未治疗时心室率可快可慢，并非「典型」必备特征。"
+      },
+      "tip": "房颤三要素：P 波消失、f 波、RR 绝对不齐。",
+      "tags": ["心血管", "心电图"],
+      "difficulty": 3
+    },
+    {
+      "id": "q_card_murphy",
+      "course": "诊断学",
+      "type": "knowledge_card",
+      "stem": "Murphy 征（墨菲征）",
+      "content": "检查者以拇指按压患者右上腹胆囊点，嘱其深吸气。若因胆囊触痛而突然中止吸气，即为 Murphy 征阳性。",
+      "tip": "阳性提示急性胆囊炎；检查时注意左右手位置与患者表情。",
+      "tags": ["体格检查", "消化系统"]
+    },
+    {
+      "id": "q_bad_answer",
+      "course": "内科学",
+      "type": "single_choice",
+      "stem": "这道题故意写错，用来验证「不合格题」在导入预览里的展示。",
+      "options": ["甲", "乙"],
+      "answer": "丙",
+      "option_explanations": {
+        "甲": "示例解析",
+        "乙": "示例解析"
+      }
+    }
+  ]
+}

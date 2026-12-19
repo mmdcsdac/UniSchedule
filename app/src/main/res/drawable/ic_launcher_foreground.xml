@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 课程表图标：白色日历 + 蓝色表头 + 课程格子 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- 两个挂环 -->
+    <path android:fillColor="#FFFFFF" android:pathData="M37,23 h6 v13 h-6 z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M65,23 h6 v13 h-6 z" />
+
+    <!-- 日历主体 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M32,30 h44 a6,6 0 0 1 6,6 v40 a6,6 0 0 1 -6,6 h-44 a6,6 0 0 1 -6,-6 v-40 a6,6 0 0 1 6,-6 z" />
+
+    <!-- 表头色带 -->
+    <path
+        android:fillColor="#FF3D5AFE"
+        android:pathData="M26,36 a6,6 0 0 1 6,-6 h44 a6,6 0 0 1 6,6 v9 h-56 z" />
+
+    <!-- 课程格子（三列两行，模拟课表网格） -->
+    <path android:fillColor="#FF3D5AFE" android:pathData="M36,53 h9 v9 h-9 z" />
+    <path android:fillColor="#FF7986CB" android:pathData="M50,53 h9 v9 h-9 z" />
+    <path android:fillColor="#FF00BFA5" android:pathData="M64,53 h9 v9 h-9 z" />
+    <path android:fillColor="#FF00BFA5" android:pathData="M36,67 h9 v9 h-9 z" />
+    <path android:fillColor="#FF3D5AFE" android:pathData="M50,67 h9 v9 h-9 z" />
+    <path android:fillColor="#FF7986CB" android:pathData="M64,67 h9 v9 h-9 z" />
+</vector>

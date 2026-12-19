@@ -1,0 +1,27 @@
+*.iml
+.gradle
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+# 本机专属 / 构建产物，不入库
+/.claude/
+/.idea/
+/.kotlin/
+/app/build/
+/release/
+/intro_assets/
+/.sc1.png
+/.sc2.png
+/.sc3.png
+/.screen.png
+/.ui.xml

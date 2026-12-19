@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  今日课程小组件。
+  resizeMode：横向可调、纵向按内容。
+  深色/浅色下 RemoteViews 用系统主题色，两种模式都可读。
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_today_desc"
+    android:initialLayout="@layout/widget_today_classes"
+    android:minWidth="250dp"
+    android:minHeight="110dp"
+    android:resizeMode="horizontal"
+    android:targetCellWidth="4"
+    android:targetCellHeight="3"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen" />

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  仅 debug 构建合并进来的清单：真机排查「全屏复习页能不能盖上锁屏」用的测试广播。
+  release 包不会包含这个接收器。
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+
+        <receiver
+            android:name=".review.lock.DebugReviewTriggerReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.unischedule.DEBUG_POST_REVIEW" />
+            </intent-filter>
+        </receiver>
+
+    </application>
+
+</manifest>

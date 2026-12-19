@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  lint 精确屏蔽清单。
+
+  原则：**不禁用 NewApi 整项检查**——那会放过真正的版本崩溃
+  （比如 API 31 才有的 canScheduleExactAlarms 在 Android 11 上直接
+  NoSuchMethodError，就是这么被发现的）。这里只屏蔽确定无误报的部分。
+-->
+<lint>
+    <!--
+      java.time 的 NewApi 告警是误报：项目开了 core library desugaring
+      （isCoreLibraryDesugaringEnabled = true），minSdk 26 上 LocalDate 等
+      完全可用，但 lint 不认脱糖机制。这是官方文档认可的处理方式。
+      注意 regexp 匹配的是报错文案，java.time 调用会出现在文案里。
+    -->
+    <issue id="NewApi">
+        <ignore regexp="java\.time\." />
+    </issue>
+</lint>
