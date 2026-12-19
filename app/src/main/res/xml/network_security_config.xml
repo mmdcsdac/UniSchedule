@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Phase 8: 学校网站里有不少仍在用 http 的老站点（教务系统尤其常见），
+  全局禁止明文会在 WebView 里直接白屏，所以这里放开明文，
+  但显式禁止用户可添加的证书，避免中间人风险扩大。
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

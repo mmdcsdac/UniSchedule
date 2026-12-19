@@ -1,0 +1,93 @@
+##
+## UniSchedule 版本目录（Gradle Version Catalog）
+##
+## 【重要】本文件的版本号来自编写时的已知稳定版，未能联网核对 Maven Central。
+## 首次 Sync 若报 "Could not find xxx:yyy:zzz"，只需改这里对应的 version 即可，
+## 不需要动任何 .gradle.kts 文件。
+##
+## 最容易对不上的是 ksp（必须与 kotlin 版本严格配套，格式 "<kotlin>-<ksp>"）。
+## 若 ksp 解析失败，见 app/build.gradle.kts 顶部注释里的 kapt 回退方案。
+##
+
+[versions]
+# ---------- 构建工具链 ----------
+agp = "8.6.0"
+kotlin = "2.0.21"
+ksp = "2.0.21-1.0.25"
+
+# ---------- AndroidX 基础 UI（View 体系） ----------
+coreKtx = "1.13.1"
+appcompat = "1.7.0"
+material = "1.12.0"
+constraintlayout = "2.1.4"
+recyclerview = "1.3.2"
+viewpager2 = "1.1.0"
+fragment = "1.8.2"
+swiperefreshlayout = "1.1.0"
+preference = "1.2.1"
+documentfile = "1.0.1"
+
+# ---------- 架构组件 ----------
+lifecycle = "2.8.7"
+room = "2.6.1"
+coroutines = "1.8.1"
+work = "2.9.1"
+
+# ---------- 文件解析 / 导出 ----------
+poi = "5.2.5"
+opencsv = "5.9"
+
+# ---------- 核心库脱糖 ----------
+desugar = "2.0.4"
+
+# ---------- 测试 ----------
+junit = "4.13.2"
+androidxJunit = "1.1.5"
+espresso = "3.5.1"
+
+[libraries]
+# ---------- AndroidX 基础 UI ----------
+androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
+androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
+material = { group = "com.google.android.material", name = "material", version.ref = "material" }
+androidx-constraintlayout = { group = "androidx.constraintlayout", name = "constraintlayout", version.ref = "constraintlayout" }
+androidx-recyclerview = { group = "androidx.recyclerview", name = "recyclerview", version.ref = "recyclerview" }
+androidx-viewpager2 = { group = "androidx.viewpager2", name = "viewpager2", version.ref = "viewpager2" }
+androidx-fragment-ktx = { group = "androidx.fragment", name = "fragment-ktx", version.ref = "fragment" }
+androidx-swiperefreshlayout = { group = "androidx.swiperefreshlayout", name = "swiperefreshlayout", version.ref = "swiperefreshlayout" }
+androidx-preference-ktx = { group = "androidx.preference", name = "preference-ktx", version.ref = "preference" }
+androidx-documentfile = { group = "androidx.documentfile", name = "documentfile", version.ref = "documentfile" }
+
+# ---------- 架构组件 ----------
+androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycle" }
+androidx-lifecycle-viewmodel-ktx = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-ktx", version.ref = "lifecycle" }
+androidx-lifecycle-livedata-ktx = { group = "androidx.lifecycle", name = "lifecycle-livedata-ktx", version.ref = "lifecycle" }
+kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
+kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }
+
+androidx-room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
+androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
+androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
+androidx-room-testing = { group = "androidx.room", name = "room-testing", version.ref = "room" }
+
+androidx-work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "work" }
+
+# ---------- 文件解析 / 导出 ----------
+# .xlsx / .xls 读写（Phase 2 导入 + Phase 7 导出）
+apache-poi = { group = "org.apache.poi", name = "poi", version.ref = "poi" }
+apache-poi-ooxml = { group = "org.apache.poi", name = "poi-ooxml", version.ref = "poi" }
+# CSV 读写（Phase 2 导入 + Phase 7 导出）
+opencsv = { group = "com.opencsv", name = "opencsv", version.ref = "opencsv" }
+
+# ---------- 核心库脱糖 ----------
+desugar-jdk-libs = { group = "com.android.tools", name = "desugar_jdk_libs", version.ref = "desugar" }
+
+# ---------- 测试 ----------
+junit = { group = "junit", name = "junit", version.ref = "junit" }
+androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "androidxJunit" }
+androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espresso" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }

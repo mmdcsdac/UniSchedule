@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 应用锁：只需要「窗口变化」事件，不读屏幕内容 -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagDefault"
+    android:description="@string/app_lock_service_desc"
+    android:canRetrieveWindowContent="false"
+    android:notificationTimeout="100" />

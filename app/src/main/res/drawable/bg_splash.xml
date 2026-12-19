@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  冷启动窗口背景。
+  注意：这里必须用矢量图（@drawable/ic_launcher_foreground），
+  不能用 <bitmap android:src="@mipmap/ic_launcher">——ic_launcher 是
+  adaptive-icon（XML），BitmapDrawable 会抛
+  "<bitmap> requires a valid 'src' attribute" 并崩溃。
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/brand_primary" />
+    <item
+        android:drawable="@drawable/ic_launcher_foreground"
+        android:gravity="center"
+        android:width="160dp"
+        android:height="160dp" />
+</layer-list>

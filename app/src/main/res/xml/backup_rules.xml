@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Phase 1 的 Room 数据库（课程表数据）必须参与备份，
+  否则用户换机后课表全丢。这里显式包含 database 目录。
+  注：cache 目录本就不参与自动备份，且 backup 规则里没有 cache 域
+  （lint 会报 FullBackupContent 错误），无需也不能排除。
+-->
+<full-backup-content>
+    <include domain="database" path="." />
+    <include domain="sharedpref" path="." />
+</full-backup-content>

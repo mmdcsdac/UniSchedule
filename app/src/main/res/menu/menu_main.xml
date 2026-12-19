@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  主界面工具栏菜单：导入课表（与 FAB 等价）+ 日历同步（Phase 5）。
+-->
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_import"
+        android:icon="@drawable/ic_add"
+        android:title="@string/title_import_wizard"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/menu_calendar_sync"
+        android:title="@string/menu_calendar_sync"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/menu_reminder"
+        android:title="@string/menu_reminder"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/menu_export"
+        android:title="@string/menu_export"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/menu_review"
+        android:title="@string/menu_review"
+        app:showAsAction="never" />
+</menu>

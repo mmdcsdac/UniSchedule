@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- 应用主题：基于 Material3，Phase 8 增加 values-night 深色覆盖 -->
+    <style name="Theme.UniSchedule" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/brand_primary</item>
+        <item name="colorPrimaryDark">@color/brand_primary_dark</item>
+        <item name="colorSecondary">@color/brand_secondary</item>
+        <item name="colorSurface">@color/brand_surface</item>
+        <item name="android:colorBackground">@color/brand_background</item>
+        <item name="colorOnSurface">@color/brand_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/brand_on_surface_variant</item>
+        <item name="colorOutline">@color/brand_outline</item>
+        <item name="colorError">@color/brand_error</item>
+        <item name="android:statusBarColor">?attr/colorPrimary</item>
+        <!-- minSdk 26 已远高于该属性要求的 API 23，无需 tools:targetApi -->
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <!-- 启动页：避免冷启动白屏 -->
+    <style name="Theme.UniSchedule.Splash" parent="Theme.UniSchedule">
+        <item name="android:windowBackground">@drawable/bg_splash</item>
+    </style>
+
+    <!-- 详情弹窗（Phase 4） -->
+    <style name="Theme.UniSchedule.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="android:windowMinWidthMajor">90%</item>
+        <item name="android:windowMinWidthMinor">90%</item>
+    </style>
+
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Phase 7: 导出 .ics / .xlsx / .csv 后通过 FileProvider 分享。
+     导出文件写在 cacheDir/exports/ —— 一次性动作，系统自动清理。
+     这里只授 exports 目录，最小暴露面。 -->
+<paths>
+    <cache-path name="exports" path="exports/" />
+</paths>

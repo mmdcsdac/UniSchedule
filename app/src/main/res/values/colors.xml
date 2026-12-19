@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 主色板（Phase 8 深色模式会在此之上做 values-night 覆盖） -->
+    <color name="brand_primary">#FF3D5AFE</color>
+    <color name="brand_primary_dark">#FF0031CA</color>
+    <color name="brand_secondary">#FF00BFA5</color>
+    <color name="brand_surface">#FFFFFFFF</color>
+    <color name="brand_background">#FFF5F6FA</color>
+    <color name="brand_on_surface">#FF1A1C1E</color>
+    <color name="brand_on_surface_variant">#FF6B7280</color>
+    <color name="brand_outline">#FFDDE1E7</color>
+    <color name="brand_error">#FFB3261E</color>
+
+    <!-- 课程格子默认配色（Phase 4 按课程名 hash 取色） -->
+    <color name="course_default">#FF3D5AFE</color>
+
+    <!-- 随手复习：解析区的状态色（正确=绿、选错=红、未选=中性） -->
+    <color name="review_correct">#FF2E7D32</color>
+    <color name="review_wrong">#FFB3261E</color>
+    <color name="review_neutral">#FF9AA0A6</color>
+
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>

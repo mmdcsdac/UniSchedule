@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Phase 8 深色模式的资源基础。这里先建好覆盖，Phase 8 只需补 UI 细节，
+  不需要再回头改主题结构。
+-->
+<resources>
+    <color name="brand_primary">#FF8C9EFF</color>
+    <color name="brand_primary_dark">#FF5C6BC0</color>
+    <color name="brand_secondary">#FF64FFDA</color>
+    <color name="brand_surface">#FF1E1F22</color>
+    <color name="brand_background">#FF121316</color>
+    <color name="brand_on_surface">#FFE3E2E6</color>
+    <color name="brand_on_surface_variant">#FF9AA0A6</color>
+    <color name="brand_outline">#FF3C4043</color>
+    <color name="brand_error">#FFF2B8B5</color>
+
+    <color name="course_default">#FF8C9EFF</color>
+
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>
