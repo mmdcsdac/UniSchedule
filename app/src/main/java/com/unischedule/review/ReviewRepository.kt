@@ -6,9 +6,16 @@ import com.unischedule.UniScheduleApp
 import com.unischedule.data.entity.ReviewAnswerRecord
 import com.unischedule.data.entity.ReviewCourseProgress
 import com.unischedule.data.entity.ReviewExamDate
+import com.unischedule.data.entity.ReviewExternalId
 import com.unischedule.data.entity.ReviewPack
+import com.unischedule.data.entity.ReviewPackRevision
 import com.unischedule.data.entity.ReviewQuestion
+import com.unischedule.data.entity.ReviewQuestionResource
+import com.unischedule.data.entity.ReviewResource
 import com.unischedule.review.importer.ImportPlanner
+import com.unischedule.review.importer.MobileImportPlanner
+import com.unischedule.review.importer.MobilePackParser
+import com.unischedule.review.importer.MobilePackReader
 import com.unischedule.review.importer.QuestionPackParser
 import com.unischedule.review.json.LiteJson
 import com.unischedule.review.lock.LockPromptFactory
@@ -33,6 +40,7 @@ import com.unischedule.review.stats.ReviewStats
 import com.unischedule.review.stats.ReviewStatsCalculator
 import com.unischedule.review.util.ReviewDates
 import kotlinx.coroutines.flow.Flow
+import java.io.File
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -137,6 +145,269 @@ class ReviewRepository(private val context: Context) {
             inserted
         }
     }
+
+    // ==================== P1 完整学习包 ====================
+
+    /**
+     * 为完整学习包构造增量决策所需的「库内现状」。
+     *
+     * 只读，不改任何东西。外部 id 映射、本地题 id、内容哈希、资源 id 分别查出来，
+     * 交给纯函数 [MobileImportPlanner.plan] 决策。
+     */
+    suspend fun planMobilePack(
+        parsed: MobilePackParser.ParsedMobilePack,
+        questionIdToHash: Map<String, String>
+    ): MobileImportPlanner.Plan {
+        val packId = parsed.manifest.packId
+        val revision = reviewDao.getRevision(packId)
+        val questionsJson = parsed.questionsJson
+
+        val externalRows = reviewDao.getExternalIdsByPack(packId)
+        val existingIds = reviewDao.getAllQuestions().map { it.id }.toSet()
+        val existingHashes = reviewDao.getAllQuestions().associate { it.id to it.contentHash }
+        val resourceIds = reviewDao.getResourcesByPack(packId).map { it.id }.toSet()
+
+        val state = MobileImportPlanner.ExistingState(
+            packId = packId,
+            storedRevision = revision?.revision ?: -1,
+            mappedIds = externalRows.associate { it.externalId to it.localQuestionId },
+            localQuestionIds = existingIds,
+            localContentHashes = existingHashes.values.toSet(),
+            existingHashById = existingHashes,
+            existingResourceIds = resourceIds
+        )
+        return MobileImportPlanner.plan(parsed.questionsJson, parsed.resources,
+            parsed.manifest, state, questionIdToHash)
+    }
+
+    /**
+     * 事务写入完整学习包的资源、题目-资源映射、外部 id 映射、包修订记录。
+     *
+     * **绝不写题目的调度四列**（next_review_at / repetitions / ease_factor /
+     * interval_days），也不写 review_answer_record。
+     * 题目本体由已有的 commitImport 走 V3 解析器写入；这个方法只处理「关系与资料」。
+     *
+     * @param questionIds 计划里每道题对应的本地题 id（由导入链在题目写完后回填）
+     * @return 新增资源数 + 更新资源数
+     */
+    suspend fun commitMobilePack(
+        plan: MobileImportPlanner.Plan,
+        questionIds: Map<String, String>
+    ): Int {
+        if (plan.rejectDowngrade) return 0
+        val packId = plan.packId
+        val now = System.currentTimeMillis()
+
+        return db.withTransaction {
+            // 1) 题目 → 资源映射（按本地题 id 落库）
+            val links = plan.questionLinks.mapNotNull { link ->
+                val localId = questionIds[link.questionId] ?: return@mapNotNull null
+                ReviewQuestionResource(
+                    questionId = localId,
+                    packId = packId,
+                    resourceIdsJson = LiteJson.encodeNullableList(link.resourceIds) ?: "[]",
+                    chapter = link.chapter,
+                    origin = link.origin,
+                    answerSource = link.answerSource,
+                    originalType = link.originalType,
+                    sourceLabel = link.sourceLabel,
+                    originalAnswer = link.originalAnswer,
+                    revision = plan.incomingRevision
+                )
+            }
+            if (links.isNotEmpty()) reviewDao.insertQuestionResources(links)
+
+            // 2) 资源：新增 / 高版本更新（正文、讲义、图片路径）
+            var touched = 0
+            for (rp in plan.resources) {
+                when (rp.action) {
+                    MobileImportPlanner.ResourcePlan.Action.INSERT,
+                    MobileImportPlanner.ResourcePlan.Action.UPDATE -> {
+                        val d = rp.draft
+                        val entity = ReviewResource(
+                            id = d.id,
+                            packId = packId,
+                            kind = d.kind,
+                            course = d.course,
+                            chapter = d.chapter,
+                            title = d.title,
+                            bodyMd = d.bodyMd,
+                            sourceLabel = d.sourceLabel,
+                            page = d.page,
+                            asset = d.asset,
+                            outlineJson = LiteJson.encodeNullableList(d.outline),
+                            relatedIdsJson = LiteJson.encodeNullableList(d.relatedIds) ?: "[]",
+                            english = d.english,
+                            answerMd = d.answerMd,
+                            recallJson = LiteJson.stringify(
+                                d.recall.map { mapOf("q" to it.question, "a" to it.answer) }
+                            ).takeIf { d.recall.isNotEmpty() },
+                            revision = plan.incomingRevision,
+                            importedAt = now
+                        )
+                        val rowId = reviewDao.insertResources(listOf(entity)).firstOrNull() ?: -1L
+                        if (rowId == -1L) {
+                            // 已存在：走更新（高 revision 才会走到这里，规划器已判过）
+                            reviewDao.updateResource(
+                                packId = packId, id = d.id, kind = d.kind, course = d.course,
+                                chapter = d.chapter, title = d.title, bodyMd = d.bodyMd,
+                                sourceLabel = d.sourceLabel, page = d.page, asset = d.asset,
+                                outlineJson = entity.outlineJson,
+                                relatedIdsJson = entity.relatedIdsJson,
+                                english = d.english, answerMd = d.answerMd,
+                                recallJson = entity.recallJson,
+                                revision = plan.incomingRevision
+                            )
+                        }
+                        touched++
+                    }
+                    MobileImportPlanner.ResourcePlan.Action.SKIP -> Unit
+                }
+            }
+
+            // 3) 外部 id → 本地题 id 映射（重复导入幂等：INSERT IGNORE）
+            val mappings = plan.newExternalIdMappings.mapNotNull { (externalId, localId, hash) ->
+                questionIds[externalId]?.let { realLocalId ->
+                    ReviewExternalId(
+                        packId = packId,
+                        externalId = externalId,
+                        localQuestionId = realLocalId,
+                        sourceId = hash,
+                        contentHash = hash,
+                        revision = plan.incomingRevision
+                    )
+                }
+            }
+            if (mappings.isNotEmpty()) reviewDao.insertExternalIds(mappings)
+
+            // 4) 包修订记录（单调递增）
+            reviewDao.upsertRevision(
+                ReviewPackRevision(
+                    packId = packId,
+                    revision = plan.incomingRevision,
+                    resourceCount = plan.resourceInsertCount + plan.resourceUpdateCount,
+                    assetCount = 0, // 图片以文件形式随包交付，DB 不存二进制
+                    importedAt = now
+                )
+            )
+            touched
+        }
+    }
+
+    /**
+     * 一站式导入完整学习包：解析 → 题目按 V3 原解析器落库 → 资源/映射落库。
+     *
+     * 外层 ZIP 的 questions.json 与独立 V3 逐字节一致，所以题目完全走原链路
+     * （planImport / commitImport），复用原来的去重、判分、乱序与预览逻辑。
+     * 这里只额外处理「先 JSON 后 ZIP」时题目已存在的情况。
+     *
+     * @return 导入结果统计（题目新增数 + 资源新增/更新数）
+     */
+    suspend fun importMobilePack(unzipped: MobilePackReader.Unzipped): MobilePackImportResult {
+        val parsed = MobilePackReader.parse(unzipped)
+
+        // 图片随包交付：写到 app 内部文件目录，不依赖电脑本机 URL。
+        // 路径固定 cacheDir 之外的 filesDir/review_assets/<packId>/<文件名>，
+        // 只允许包内相对路径（Parser 已做白名单校验）。
+        val assetDir = File(appContext.filesDir, "review_assets/${parsed.manifest.packId}")
+        parsed.assets.forEach { entry ->
+            val path = entry.key
+            val bytes = entry.value
+            val name = path.substringAfterLast('/')
+            if (name.isNotBlank() && !name.contains("..")) {
+                File(assetDir, name).apply { parentFile?.mkdirs() }.writeBytes(bytes)
+            }
+        }
+
+        // 题目：交给原 V3 解析器与导入链
+        val questionIds = LinkedHashMap<String, String>()
+        var insertedQuestions = 0
+        if (parsed.questionsJson != null) {
+            val v3 = QuestionPackParser.parse(parsed.questionsJson)
+            val plan = ImportPlanner.plan(v3, emptySet(), emptySet())
+            // 复用 commitImport 的落库逻辑，但要拿到每道题最终本地 id
+            val today = ReviewDates.today()
+            val now = System.currentTimeMillis()
+            insertedQuestions = db.withTransaction {
+                reviewDao.insertPack(
+                    ReviewPack(
+                        packId = v3.meta.packId, packName = v3.meta.packName,
+                        author = v3.meta.author, createdAt = v3.meta.createdAt,
+                        importedAt = ReviewDates.format(today), questionCount = 0
+                    )
+                )
+                val toInsert = plan.toInsert
+                val entities = toInsert.map { it.toEntity(v3.meta.packId, today, now) }
+                val before = reviewDao.countQuestions()
+                reviewDao.insertQuestions(entities)
+                // 用插入前后差值算真实新增数：主键冲突的行会被 IGNORE 掉，
+                // 不能靠「getQuestion != null」数（那样会把老题也数进去）
+                val n = reviewDao.countQuestions() - before
+                val existing = reviewDao.getPack(v3.meta.packId)?.questionCount ?: 0
+                reviewDao.updatePackCount(v3.meta.packId, existing + n)
+                n
+            }
+            // 全部题目的本地 id：先查映射/库内已有，再按 id
+            val allQuestions = reviewDao.getAllQuestions().associateBy { it.id }
+            for (draft in v3.valid) {
+                questionIds[draft.id] = when {
+                    draft.id in allQuestions -> draft.id
+                    else -> {
+                        val hit = allQuestions.values.firstOrNull {
+                            it.contentHash == draft.contentHash
+                        }
+                        hit?.id ?: draft.id
+                    }
+                }
+            }
+        }
+
+        // 资源 + 映射：走增量规划，绝不碰调度四列
+        val idToHash = if (parsed.questionsJson != null) {
+            QuestionPackParser.parse(parsed.questionsJson).valid
+                .associate { it.id to it.contentHash }
+        } else emptyMap()
+
+        val mobilePlan = planMobilePack(parsed, idToHash)
+        val touched = if (!mobilePlan.rejectDowngrade) {
+            commitMobilePack(mobilePlan, questionIds)
+        } else 0
+
+        return MobilePackImportResult(
+            packName = parsed.manifest.packId,
+            questionsInserted = insertedQuestions,
+            resourcesTouched = touched,
+            rejectedDowngrade = mobilePlan.rejectDowngrade,
+            skipReasons = mobilePlan.skipReasons
+        )
+    }
+
+    data class MobilePackImportResult(
+        val packName: String,
+        val questionsInserted: Int,
+        val resourcesTouched: Int,
+        val rejectedDowngrade: Boolean,
+        val skipReasons: List<String>
+    )
+
+    /** 取某题关联的资源，供题后「查看相关精讲」用 */
+    suspend fun resourcesForQuestion(questionId: String): List<ReviewResource> {
+        val link = reviewDao.getLinkForQuestion(questionId) ?: return emptyList()
+        val ids = LiteJson.decodeListOrEmpty(link.resourceIdsJson)
+        return ids.mapNotNull { reviewDao.getResource(link.packId, it) }
+    }
+
+    /** 学习资料目录：某包的全部资源 */
+    suspend fun resourcesByPack(packId: String): List<ReviewResource> =
+        reviewDao.getResourcesByPack(packId)
+
+    /** 学习资料目录：某包的全部课程名 */
+    suspend fun resourceCourses(packId: String): List<String> =
+        reviewDao.getResourceCourses(packId)
+
+    /** 学习资料目录：某包某章的资源 */
+    suspend fun resourcesInChapter(packId: String, chapter: String): List<ReviewResource> =
+        reviewDao.getResourcesByPack(packId).filter { it.chapter == chapter }
 
     private fun QuestionDraft.toEntity(
         packId: String,

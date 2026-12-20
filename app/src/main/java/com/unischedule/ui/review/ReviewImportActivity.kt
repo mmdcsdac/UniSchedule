@@ -144,10 +144,17 @@ class ReviewImportActivity : AppCompatActivity() {
         setBusy(true)
         lifecycleScope.launch {
             try {
-                val raw = withContext(Dispatchers.IO) { readText(uri) }
-                val plan = withContext(Dispatchers.IO) { repository.planImport(raw) }
-                setBusy(false)
-                showPreview(plan)
+                // 嗅探文件头分流：PK 开头是 ZIP 学习包，否则按老 JSON 走。
+                // 不依赖 MIME（微信/各 ROM 报的 MIME 五花八门）。
+                val header = withContext(Dispatchers.IO) { readHeader(uri) }
+                if (header != null && header[0] == 0x50.toByte() && header[1] == 0x4b.toByte()) {
+                    importZip(uri)
+                } else {
+                    val raw = withContext(Dispatchers.IO) { readText(uri) }
+                    val plan = withContext(Dispatchers.IO) { repository.planImport(raw) }
+                    setBusy(false)
+                    showPreview(plan)
+                }
             } catch (e: PackFormatException) {
                 setBusy(false)
                 showError(e.message ?: getString(R.string.review_import_invalid_json))
@@ -159,6 +166,68 @@ class ReviewImportActivity : AppCompatActivity() {
                 setBusy(false)
                 showError(e.message ?: getString(R.string.error_unexpected))
             }
+        }
+    }
+
+    /** 只读文件头两个字节用于分流，不读全文 */
+    private fun readHeader(uri: Uri): ByteArray? =
+        contentResolver.openInputStream(uri)?.use { input ->
+            val buf = ByteArray(2)
+            val n = input.read(buf)
+            if (n >= 2) buf else null
+        }
+
+    /** 完整学习包：解压核验 → 预览统计 → 确认落库 */
+    private fun importZip(uri: Uri) {
+        lifecycleScope.launch {
+            val bytes = withContext(Dispatchers.IO) {
+                com.unischedule.review.importer.MobilePackReader.readZipBytes(contentResolver, uri)
+            }
+            val unzipped = withContext(Dispatchers.IO) {
+                com.unischedule.review.importer.MobilePackReader.unzip(bytes)
+            }
+            // 先只做核验，确认文件没问题再展示统计
+            val parsed = withContext(Dispatchers.IO) {
+                com.unischedule.review.importer.MobilePackReader.parse(unzipped)
+            }
+            setBusy(false)
+            val questionCount = parsed.questionsJson?.let {
+                com.unischedule.review.importer.QuestionPackParser.parse(it).totalCount
+            } ?: 0
+            val msg = getString(
+                R.string.review_import_zip_summary,
+                parsed.resources.items.size, questionCount, parsed.assets.size
+            )
+            MaterialAlertDialogBuilder(this@ReviewImportActivity)
+                .setTitle(R.string.review_import_zip_title)
+                .setMessage(msg)
+                .setPositiveButton(R.string.review_import_confirm) { _, _ ->
+                    commitZip(unzipped)
+                }
+                .setNegativeButton(R.string.action_cancel, null)
+                .show()
+        }
+    }
+
+    private fun commitZip(unzipped: com.unischedule.review.importer.MobilePackReader.Unzipped) {
+        setBusy(true)
+        lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching { repository.importMobilePack(unzipped) }.getOrNull()
+            }
+            setBusy(false)
+            if (result == null) {
+                showError(getString(R.string.review_import_failed, "学习包写入失败"))
+                return@launch
+            }
+            val msg = getString(
+                R.string.review_import_zip_done,
+                result.questionsInserted, result.resourcesTouched
+            )
+            binding.tvStatus.visibility = View.VISIBLE
+            binding.tvStatus.text = msg
+            Toast.makeText(this@ReviewImportActivity, msg, Toast.LENGTH_LONG).show()
+            finish()
         }
     }
 

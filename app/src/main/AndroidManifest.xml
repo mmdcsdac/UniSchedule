@@ -165,6 +165,14 @@
           exported=true 让用户能从微信/QQ/文件管理器「用其它应用打开」一个 .json 题库文件：
           微信保存的题库通常报 application/json 或 text/plain，两种都收。
         -->
+        <!-- P1 学习资料阅读页：只读，不进入答题调度 -->
+        <activity
+            android:name=".ui.review.ReviewResourceActivity"
+            android:exported="false"
+            android:label="@string/review_resource_title"
+            android:parentActivityName=".ui.review.ReviewHomeActivity"
+            android:theme="@style/Theme.UniSchedule" />
+
         <activity
             android:name=".ui.review.ReviewImportActivity"
             android:exported="true"
@@ -178,12 +186,19 @@
                 <data android:scheme="file" />
                 <data android:mimeType="application/json" />
                 <data android:mimeType="text/plain" />
+                <!-- P1 完整学习包：微信/QQ 里常按 zip / octet-stream 报，都收 -->
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/x-zip-compressed" />
+                <data android:mimeType="application/octet-stream" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="application/json" />
                 <data android:mimeType="text/plain" />
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/x-zip-compressed" />
+                <data android:mimeType="application/octet-stream" />
             </intent-filter>
         </activity>
 

@@ -7,8 +7,12 @@ import androidx.room.Query
 import com.unischedule.data.entity.ReviewAnswerRecord
 import com.unischedule.data.entity.ReviewCourseProgress
 import com.unischedule.data.entity.ReviewExamDate
+import com.unischedule.data.entity.ReviewExternalId
 import com.unischedule.data.entity.ReviewPack
+import com.unischedule.data.entity.ReviewPackRevision
 import com.unischedule.data.entity.ReviewQuestion
+import com.unischedule.data.entity.ReviewQuestionResource
+import com.unischedule.data.entity.ReviewResource
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -206,6 +210,87 @@ interface ReviewDao {
         """
     )
     suspend fun getLessonCoverage(): List<CourseLessonCoverage>
+
+    // ==================== P1 学习资源（只读阅读，不进 SM-2） ====================
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertResources(resources: List<ReviewResource>): List<Long>
+
+    /** 同包同 id 的资源已存在时更新正文（高 revision 更新讲义），不动 id 主键 */
+    @Query(
+        """
+        UPDATE review_resource SET
+            kind = :kind, course = :course, chapter = :chapter, title = :title,
+            body_md = :bodyMd, source_label = :sourceLabel, page = :page, asset = :asset,
+            outline_json = :outlineJson, related_ids_json = :relatedIdsJson,
+            english = :english, answer_md = :answerMd, recall_json = :recallJson,
+            revision = :revision
+        WHERE pack_id = :packId AND id = :id
+        """
+    )
+    suspend fun updateResource(
+        packId: String, id: String, kind: String, course: String, chapter: String,
+        title: String, bodyMd: String, sourceLabel: String, page: Int?, asset: String?,
+        outlineJson: String?, relatedIdsJson: String, english: String?, answerMd: String?,
+        recallJson: String?, revision: Int
+    )
+
+    @Query("SELECT * FROM review_resource WHERE pack_id = :packId ORDER BY chapter ASC, id ASC")
+    suspend fun getResourcesByPack(packId: String): List<ReviewResource>
+
+    @Query("SELECT DISTINCT course FROM review_resource WHERE pack_id = :packId ORDER BY course ASC")
+    suspend fun getResourceCourses(packId: String): List<String>
+
+    @Query("SELECT * FROM review_resource WHERE pack_id = :packId AND id = :id")
+    suspend fun getResource(packId: String, id: String): ReviewResource?
+
+    @Query("SELECT COUNT(*) FROM review_resource WHERE pack_id = :packId")
+    suspend fun countResources(packId: String): Int
+
+    // ---- 题目 → 资源映射 ----
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertQuestionResources(links: List<ReviewQuestionResource>): List<Long>
+
+    @Query("SELECT * FROM review_question_resource WHERE question_id = :questionId")
+    suspend fun getLinkForQuestion(questionId: String): ReviewQuestionResource?
+
+    @Query("SELECT * FROM review_question_resource WHERE pack_id = :packId")
+    suspend fun getLinksByPack(packId: String): List<ReviewQuestionResource>
+
+    @Query(
+        """
+        UPDATE review_question_resource SET resource_ids_json = :resourceIdsJson,
+            chapter = :chapter, origin = :origin, answer_source = :answerSource,
+            original_type = :originalType, source_label = :sourceLabel,
+            original_answer = :originalAnswer, revision = :revision
+        WHERE question_id = :questionId AND pack_id = :packId
+        """
+    )
+    suspend fun updateQuestionResource(
+        questionId: String, packId: String, resourceIdsJson: String, chapter: String,
+        origin: String, answerSource: String, originalType: String, sourceLabel: String,
+        originalAnswer: String?, revision: Int
+    )
+
+    // ---- 外部 ID 映射 ----
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertExternalIds(ids: List<ReviewExternalId>): List<Long>
+
+    @Query("SELECT * FROM review_external_id WHERE pack_id = :packId AND external_id = :externalId")
+    suspend fun getExternalId(packId: String, externalId: String): ReviewExternalId?
+
+    @Query("SELECT * FROM review_external_id WHERE pack_id = :packId")
+    suspend fun getExternalIdsByPack(packId: String): List<ReviewExternalId>
+
+    // ---- 包修订记录 ----
+
+    @Query("SELECT * FROM review_pack_revision WHERE pack_id = :packId")
+    suspend fun getRevision(packId: String): ReviewPackRevision?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertRevision(revision: ReviewPackRevision)
 }
 
 /** 进度页用的聚合结果（非实体） */

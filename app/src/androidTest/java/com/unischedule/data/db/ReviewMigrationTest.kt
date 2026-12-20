@@ -116,6 +116,94 @@ class ReviewMigrationTest {
         db.close()
     }
 
+    /**
+     * v6 → v7：P1 文件互通的四张新表。
+     *
+     * 关键断言：升级**不得碰** review_question 的调度四列与 review_answer_record 流水 ——
+     * 这是验收表第 3 条「复习间隔、历史正确率不清空」的底层保证。
+     * runMigrationsAndValidate 同时用 7.json 校验四张新表的列/类型/索引/外键。
+     */
+    @Test
+    fun `migrate6To7_新增P1四表_且调度状态与流水原样保留`() {
+        val v6 = helper.createDatabase(DB_NAME, 6)
+        val scheduleColumnsBefore = columns(v6, "schedule_event")
+        val questionColumnsBefore = columns(v6, "review_question")
+
+        // 一颗「已经复习过几次」的题：调度四列都是非默认值
+        v6.execSQL(
+            """
+            INSERT INTO review_pack (pack_id, pack_name, imported_at, question_count)
+            VALUES ('old_pack', '升级前的包', '2026-10-01', 1)
+            """.trimIndent()
+        )
+        v6.execSQL(
+            """
+            INSERT INTO review_question
+                (id, pack_id, course, type, stem, difficulty, content_hash,
+                 next_review_at, repetitions, ease_factor, interval_days, imported_at,
+                 chapter, lesson_index, terms, principle)
+            VALUES
+                ('q_old', 'old_pack', '内科学', 'single_choice', '升级前的题', 3, 'hash_old',
+                 '2026-12-25', 4, 2.35, 9, 1700000000000,
+                 '第1章', 5, '{"X":"Y"}', '系统性原理')
+            """.trimIndent()
+        )
+        v6.execSQL(
+            """
+            INSERT INTO review_answer_record
+                (question_id, course, user_answer, is_correct, answered_at,
+                 repetitions, ease_factor, interval_days, next_review_at, source)
+            VALUES
+                ('q_old', '内科学', '["甲"]', 1, '2026-11-09T10:00:00', 4, 2.35, 9,
+                 '2026-12-25', 'in_app')
+            """.trimIndent()
+        )
+        v6.close()
+
+        // Room 用 7.json 逐表校验迁移结果
+        val db = helper.runMigrationsAndValidate(DB_NAME, 7, true, AppDatabase.MIGRATION_6_7)
+
+        assertEquals(scheduleColumnsBefore, columns(db, "schedule_event"))
+        assertEquals(questionColumnsBefore, columns(db, "review_question"))
+
+        listOf(
+            "review_resource", "review_question_resource",
+            "review_external_id", "review_pack_revision"
+        ).forEach { assertTrue("缺少表 $it", tableExists(db, it)) }
+
+        // 调度四列 + 总解析三列一个字节都没变
+        db.query("SELECT next_review_at, repetitions, ease_factor, interval_days, " +
+            "chapter, lesson_index, terms, principle FROM review_question WHERE id='q_old'"
+        ).use { c ->
+            assertTrue(c.moveToFirst())
+            assertEquals("2026-12-25", c.getString(0))
+            assertEquals(4, c.getInt(1))
+            assertEquals(2.35, c.getDouble(2), 0.0001)
+            assertEquals(9, c.getInt(3))
+            assertEquals("第1章", c.getString(4))
+            assertEquals(5, c.getInt(5))
+            assertEquals("{\"X\":\"Y\"}", c.getString(6))
+            assertEquals("系统性原理", c.getString(7))
+        }
+        // 作答流水原样保留
+        db.query("SELECT repetitions, ease_factor, interval_days FROM review_answer_record")
+            .use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(4, c.getInt(0))
+                assertEquals(2.35, c.getDouble(1), 0.0001)
+                assertEquals(9, c.getInt(2))
+            }
+
+        // 新表空库起步
+        listOf("review_resource", "review_question_resource", "review_external_id",
+            "review_pack_revision").forEach { t ->
+                db.query("SELECT COUNT(*) FROM `$t`").use { c ->
+                    c.moveToFirst(); assertEquals(0, c.getInt(0))
+                }
+            }
+        db.close()
+    }
+
     private companion object {
         const val DB_NAME = "review-migration-test.db"
     }

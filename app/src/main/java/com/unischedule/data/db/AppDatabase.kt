@@ -20,8 +20,12 @@ import com.unischedule.data.entity.PeriodTable
 import com.unischedule.data.entity.ReviewAnswerRecord
 import com.unischedule.data.entity.ReviewExamDate
 import com.unischedule.data.entity.ReviewCourseProgress
+import com.unischedule.data.entity.ReviewExternalId
 import com.unischedule.data.entity.ReviewPack
+import com.unischedule.data.entity.ReviewPackRevision
 import com.unischedule.data.entity.ReviewQuestion
+import com.unischedule.data.entity.ReviewQuestionResource
+import com.unischedule.data.entity.ReviewResource
 import com.unischedule.data.entity.ScheduleEvent
 import com.unischedule.data.entity.Todo
 
@@ -39,9 +43,14 @@ import com.unischedule.data.entity.Todo
         ReviewAnswerRecord::class,
         ReviewExamDate::class,
         // v5：知识体系（每门课学到第几课时 + 整体提前/延后）
-        ReviewCourseProgress::class
+        ReviewCourseProgress::class,
+        // v7：Study Agent × UniSchedule P1 文件互通（学习资源 / 题目关联 / 外部ID映射 / 包修订）
+        ReviewResource::class,
+        ReviewQuestionResource::class,
+        ReviewExternalId::class,
+        ReviewPackRevision::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -82,7 +91,10 @@ abstract class AppDatabase : RoomDatabase() {
                 })
                 // 破坏性迁移会清掉用户课表 —— 已发布后不能再用，
                 // 每个版本升级都必须写真正的 Migration
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                .addMigrations(
+                    MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4,
+                    MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7
+                )
                 .build()
 
         /**
@@ -296,6 +308,126 @@ abstract class AppDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE `review_question` ADD COLUMN `terms` TEXT")
                 db.execSQL("ALTER TABLE `review_question` ADD COLUMN `principle` TEXT")
+            }
+        }
+
+        /**
+         * v6 → v7：Study Agent P1 文件互通的四张新表（纯增量，只 CREATE）。
+         *
+         * 不碰 review_question / review_answer_record / 调度四列一个字节 ——
+         * 老用户的题目、复习间隔、正确率、作答流水原样保留（验收表第 3 条）。
+         * 建表 SQL 由 Room 从实体生成到 `app/schemas/.../7.json`，这里逐字抄写，
+         * 由 [com.unischedule.data.db.ReviewMigrationTest] 的 runMigrationsAndValidate 校验。
+         */
+        internal val MIGRATION_6_7 = object : androidx.room.migration.Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // ---- 学习资源 ----
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `review_resource` (
+                        `id` TEXT NOT NULL,
+                        `pack_id` TEXT NOT NULL,
+                        `kind` TEXT NOT NULL,
+                        `course` TEXT NOT NULL,
+                        `chapter` TEXT NOT NULL,
+                        `title` TEXT NOT NULL,
+                        `body_md` TEXT NOT NULL,
+                        `source_label` TEXT NOT NULL,
+                        `page` INTEGER,
+                        `asset` TEXT,
+                        `outline_json` TEXT,
+                        `related_ids_json` TEXT NOT NULL,
+                        `english` TEXT,
+                        `answer_md` TEXT,
+                        `recall_json` TEXT,
+                        `revision` INTEGER NOT NULL,
+                        `imported_at` INTEGER NOT NULL,
+                        PRIMARY KEY(`pack_id`, `id`),
+                        FOREIGN KEY(`pack_id`) REFERENCES `review_pack`(`pack_id`)
+                            ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_review_resource_pack_id` " +
+                        "ON `review_resource` (`pack_id`)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_review_resource_pack_id_chapter` " +
+                        "ON `review_resource` (`pack_id`, `chapter`)"
+                )
+
+                // ---- 题目 → 资源映射 ----
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `review_question_resource` (
+                        `question_id` TEXT NOT NULL,
+                        `pack_id` TEXT NOT NULL,
+                        `resource_ids_json` TEXT NOT NULL,
+                        `chapter` TEXT NOT NULL,
+                        `origin` TEXT NOT NULL,
+                        `answer_source` TEXT NOT NULL,
+                        `original_type` TEXT NOT NULL,
+                        `source_label` TEXT NOT NULL,
+                        `original_answer` TEXT,
+                        `revision` INTEGER NOT NULL,
+                        PRIMARY KEY(`question_id`, `pack_id`),
+                        FOREIGN KEY(`question_id`) REFERENCES `review_question`(`id`)
+                            ON UPDATE NO ACTION ON DELETE CASCADE,
+                        FOREIGN KEY(`pack_id`) REFERENCES `review_pack`(`pack_id`)
+                            ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_review_question_resource_pack_id` " +
+                        "ON `review_question_resource` (`pack_id`)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_review_question_resource_pack_id_chapter` " +
+                        "ON `review_question_resource` (`pack_id`, `chapter`)"
+                )
+
+                // ---- 外部 ID → 本地题 ID ----
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `review_external_id` (
+                        `pack_id` TEXT NOT NULL,
+                        `external_id` TEXT NOT NULL,
+                        `local_question_id` TEXT NOT NULL,
+                        `source_id` TEXT,
+                        `content_hash` TEXT NOT NULL,
+                        `revision` INTEGER NOT NULL,
+                        PRIMARY KEY(`pack_id`, `external_id`),
+                        FOREIGN KEY(`pack_id`) REFERENCES `review_pack`(`pack_id`)
+                            ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_review_external_id_local_question_id` " +
+                        "ON `review_external_id` (`local_question_id`)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_review_external_id_source_id` " +
+                        "ON `review_external_id` (`source_id`)"
+                )
+
+                // ---- 包修订记录 ----
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `review_pack_revision` (
+                        `pack_id` TEXT NOT NULL,
+                        `revision` INTEGER NOT NULL,
+                        `resource_count` INTEGER NOT NULL,
+                        `asset_count` INTEGER NOT NULL,
+                        `imported_at` INTEGER NOT NULL,
+                        PRIMARY KEY(`pack_id`),
+                        FOREIGN KEY(`pack_id`) REFERENCES `review_pack`(`pack_id`)
+                            ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
             }
         }
 

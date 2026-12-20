@@ -714,4 +714,16 @@
     <string name="review_pick_course">选择课程</string>
     <string name="review_pick_tag">选择标签</string>
     <string name="review_no_tags">题库里没有标签</string>
+
+    <!-- P1 完整学习包导入 -->
+    <string name="review_import_zip_title">导入学习包</string>
+    <string name="review_import_zip_summary">学习资料 %1$d 条 · 题目 %2$d 道 · 课件图 %3$d 张。确认导入？已有题目与复习进度会保留。</string>
+    <string name="review_import_zip_done">学习包已导入：新增题目 %1$d 道，写入资料 %2$d 条</string>
+    <string name="review_resource_title">学习资料</string>
+    <string name="review_resource_empty">这个题包还没有学习资料</string>
+    <string name="review_resource_practice">练习</string>
+    <string name="review_resource_lecture">精讲</string>
+    <string name="review_resource_memory">速记</string>
+    <string name="review_resource_exam">考点</string>
+    <string name="review_resource_back_answer">返回题目</string>
 </resources>

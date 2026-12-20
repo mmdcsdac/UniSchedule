@@ -95,6 +95,7 @@ class ReviewHomeActivity : AppCompatActivity() {
         binding.btnImport.setOnClickListener {
             startActivity(Intent(this, ReviewImportActivity::class.java))
         }
+        binding.btnResource.setOnClickListener { openResources() }
         binding.btnSettings.setOnClickListener {
             startActivity(Intent(this, ReviewSettingsActivity::class.java))
         }
@@ -103,6 +104,29 @@ class ReviewHomeActivity : AppCompatActivity() {
         binding.btnExamDates.setOnClickListener { showExamDates() }
         binding.btnProgress.setOnClickListener {
             startActivity(Intent(this, ReviewProgressActivity::class.java))
+        }
+    }
+
+    /** 学习资料：先选题包（资料属于包），再进阅读页 */
+    private fun openResources() {
+        lifecycleScope.launch {
+            val packs = withContext(Dispatchers.IO) {
+                runCatching { repository.packs() }.getOrDefault(emptyList())
+            }
+            if (packs.isEmpty()) {
+                Toast.makeText(this@ReviewHomeActivity, "请先导入题库或学习包", Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            val names = packs.map { it.packName }.toTypedArray()
+            MaterialAlertDialogBuilder(this@ReviewHomeActivity)
+                .setTitle(R.string.review_resource_title)
+                .setItems(names) { _, which ->
+                    startActivity(
+                        Intent(this@ReviewHomeActivity, ReviewResourceActivity::class.java)
+                            .putExtra(ReviewResourceActivity.EXTRA_PACK_ID, packs[which].packId)
+                    )
+                }
+                .show()
         }
     }
 
