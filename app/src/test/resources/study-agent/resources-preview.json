@@ -1,0 +1,469 @@
+{
+  "items": [
+    {
+      "id": "p1",
+      "kind": "lecture",
+      "course": "数学示例课",
+      "chapter": "第1章 等差数列",
+      "title": "每一排都多 3 个座位",
+      "body_md": "**先算三次差。** 从 12 到 15 多了 3，接下来也是每排多 3。这个固定增量就是公差。\n\n$$d=a_{n+1}-a_n=3$$\n\n**为什么要看差？** 只看递增容易误判。例如 $2,4,8,16$ 也一直增加，但增加的量分别是 2、4、8，无法用同一步长走完全程。\n\n教材 PDF 第 1 页还给出了公差为负数和零的例子。带着这个定义看课件第 2 页，试着数一数到第 8 排要走几步。",
+      "source_label": "示例课件第 1 页",
+      "related_ids": [],
+      "page": 1,
+      "outline": [
+        "识别规律"
+      ],
+      "asset": "assets/slide-1.png"
+    },
+    {
+      "id": "p2",
+      "kind": "lecture",
+      "course": "数学示例课",
+      "chapter": "第1章 等差数列",
+      "title": "第 8 排要加几次？",
+      "body_md": "**先画起点，再数间隔。** 站在第 1 排时已经有 12 个座位。到第 2 排只走了一步，到第 8 排就走了 7 步。\n\n$$a_n=a_1+(n-1)d \\qquad a_8=12+7\\times3=33$$\n\n**为什么要减一？** 把 $n=1$ 代回公式，应该正好得到首项。如果用了 $nd$，出发时就会平白多加一次公差。\n\n教材 PDF 第 2 页把同样的方法用在两项之间。由第 3 项走到第 7 项跨了四个间隔，故 $d=(a_7-a_3)/4$。再看课件第 3 页，想一想怎样合计所有座位。",
+      "source_label": "示例课件第 2 页",
+      "related_ids": [],
+      "page": 2,
+      "outline": [
+        "求第几项"
+      ],
+      "asset": "assets/slide-2.png"
+    },
+    {
+      "id": "p3",
+      "kind": "lecture",
+      "course": "数学示例课",
+      "chapter": "第1章 等差数列",
+      "title": "8 排一共能坐多少人？",
+      "body_md": "**把同一列数倒过来再写一次。** 蓝色数字从 33 逐步减少，绿色一行从 12 逐步增加。一个减 3，另一个加 3，每列相加始终是 45。\n\n$$2S_n=n(a_1+a_n) \\qquad S_8=\\frac{8(12+33)}{2}=180$$\n\n**为什么除以二？** 目前的 360 座数了两个完全相同的讲堂。只取一份就得到 180 座。\n\n**奇数项也成立吗？** 中间项正好和自己配对，仍然有两份。教材 PDF 第 3 页给出了五项的例子。需要复核末排的 33 座时，回看课件第 2 页。",
+      "source_label": "示例课件第 3 页",
+      "related_ids": [],
+      "page": 3,
+      "outline": [
+        "合计总数"
+      ],
+      "asset": "assets/slide-3.png"
+    },
+    {
+      "id": "mem",
+      "kind": "memory",
+      "course": "数学示例课",
+      "chapter": "第1章 等差数列",
+      "title": "记忆清单 · 从一排到全场",
+      "body_md": "| 要解决的问题 | 记忆线索 | 回看 |\n|---|---|---|\n| 能否用等差公式 | 逐个验差，负数和零也行 | 课件第 1 页 |\n| 第 $n$ 项是多少 | $a_n=a_1+(n-1)d$，从首项只走 $n-1$ 步 | 课件第 2 页 |\n| 前 $n$ 项合计 | $S_n=n(a_1+a_n)/2$，倒序相加再减半 | 课件第 3 页 |\n\n**合上讲义试一试。** 讲堂再增一排，多出多少座位？新一排有 $33+3=36$ 座，总数变为 $180+36=216$ 座。",
+      "source_label": "示例精讲 · 章末",
+      "related_ids": [
+        "p1",
+        "p2",
+        "p3"
+      ]
+    },
+    {
+      "id": "t1",
+      "kind": "term",
+      "course": "数学示例课",
+      "chapter": "第1章 等差数列",
+      "title": "等差数列",
+      "body_md": "从第 2 项起，每项减去前一项都得到同一个常数的数列。判定时要检查所有相邻差。",
+      "source_label": "示例精讲 · 重点名词",
+      "related_ids": [
+        "p1"
+      ],
+      "english": "arithmetic sequence"
+    },
+    {
+      "id": "t2",
+      "kind": "term",
+      "course": "数学示例课",
+      "chapter": "第1章 等差数列",
+      "title": "公差",
+      "body_md": "相邻两项中后一项减前一项的固定差，记作 $d$。例如 $9,6,3,0$ 中 $d=-3$。",
+      "source_label": "示例精讲 · 重点名词",
+      "related_ids": [
+        "p1"
+      ],
+      "english": "common difference"
+    },
+    {
+      "id": "t3",
+      "kind": "term",
+      "course": "数学示例课",
+      "chapter": "第1章 等差数列",
+      "title": "首项",
+      "body_md": "排在第一个位置的数，记作 $a_1$。代入通项时，$n=1$ 对应零次增加。",
+      "source_label": "示例精讲 · 重点名词",
+      "related_ids": [
+        "p2"
+      ],
+      "english": "first term"
+    },
+    {
+      "id": "t4",
+      "kind": "term",
+      "course": "数学示例课",
+      "chapter": "第1章 等差数列",
+      "title": "通项公式",
+      "body_md": "把项数和对应的项直接联系起来的公式。等差数列的通项为 $a_n=a_1+(n-1)d$。",
+      "source_label": "示例精讲 · 重点名词",
+      "related_ids": [
+        "p2"
+      ],
+      "english": "general term formula"
+    },
+    {
+      "id": "t5",
+      "kind": "term",
+      "course": "数学示例课",
+      "chapter": "第1章 等差数列",
+      "title": "前 n 项和",
+      "body_md": "从首项到第 $n$ 项的总和，记作 $S_n$。注意 $a_n$ 是最后一项，$S_n$ 是所有这些项的和。",
+      "source_label": "示例精讲 · 重点名词",
+      "related_ids": [
+        "p3"
+      ],
+      "english": "sum of the first n terms"
+    },
+    {
+      "id": "exam",
+      "kind": "exam_focus",
+      "course": "数学示例课",
+      "chapter": "第1章 等差数列",
+      "title": "从 12 道题看四种考法",
+      "body_md": "**本章 12 道示例题中，4 道考前项和。** 先分清题目问的是最后一排，还是所有排的总和。这里的次数只统计示例习题。\n\n| 考法 | 题号 | 下笔前先问 |\n|---|---|---|\n| 前项和计算 | 4、8、10、11 | 倒序相加后，有几份总和？ |\n| 等差数列判定 | 1、5、9 | 每一个相邻差都验证过吗？ |\n| 公差反求 | 3、6、12 | 两项之间有几个间隔？ |\n| 通项与项数 | 2、7 | 起点是否被重复计入？ |\n\n**建议先做第 2 题，再做第 11 题。** 两题使用同一个讲堂。第 2 题求出 33 座就可以停笔，第 11 题还要用首末排的平均数乘排数。若把 33 当成总容量，回看课件第 3 页。",
+      "source_label": "示例精讲 · 考点聚焦",
+      "related_ids": [
+        "p1",
+        "p2",
+        "p3"
+      ]
+    },
+    {
+      "id": "b1",
+      "kind": "textbook",
+      "course": "数学示例课",
+      "chapter": "第1章 等差数列",
+      "title": "逐项相减，检验等差",
+      "body_md": "等差数列（arithmetic sequence）中，从第 2 项起，每项减去前一项的差都是同一个常数。这个常数叫公差（common difference），记作 d。\n\n- 小讲堂的前四排分别有 12、15、18、21 个座位。相邻两排的差是 3、3、3。若规定后面的每排都比前排多 3 个座位，这个规律就能一直用下去。\n- d = 15 - 12 = 18 - 15 = 3\n- 差必须固定。数列 9，6，3，0 的公差是 -3；数列 4，4，4 的公差是 0。只看是否递增，不能判断是不是等差数列。\n\n**易错** 第一个差是 3 不能保证之后都相同。\n\n**提示** 后项减前项，方向要统一。",
+      "source_label": "示例教材 · 第1章",
+      "related_ids": [
+        "p1"
+      ]
+    },
+    {
+      "id": "b2",
+      "kind": "textbook",
+      "course": "数学示例课",
+      "chapter": "第1章 等差数列",
+      "title": "从项数到间隔",
+      "body_md": "首项（first term）是第 1 项。通项公式（general term formula）用项数直接表示相应的项。首项加上 (n - 1) 个公差，就是第 n 项。\n\n- 把第 1 排看成出发点。向后走一排，座位数增加 3；从第 1 排走到第 8 排，只走了 7 步。第 8 排的座位数是 12 + 7 × 3 = 33。\n- 第 n 项 = 首项 + (n - 1) × 公差\n- 已知第 m 项和第 n 项时，它们相差 (n - m) 个公差。例如第 3 项为 8，第 7 项为 20，公差是 (20 - 8) ÷ (7 - 3) = 3，不能直接除以 7。\n\n**易错** 求第 n 项时多加一次公差。\n\n**提示** 从起点出发时，还没走第一步。",
+      "source_label": "示例教材 · 第1章",
+      "related_ids": [
+        "p2"
+      ]
+    },
+    {
+      "id": "b3",
+      "kind": "textbook",
+      "course": "数学示例课",
+      "chapter": "第1章 等差数列",
+      "title": "倒序配对求总和",
+      "body_md": "向后移动一列，正序增加一个公差，倒序恰好减少一个公差，所以每列的和不变。8 列合计 360，这是两份座位数，实际有 180 座。\n\n- 前 n 项和（sum of the first n terms）是从首项到第 n 项的总和。把 8 排的座位数正写一行，再倒写一行，每列都得到 45。\n- 前 n 项和 = n × (首项 + 末项) ÷ 2\n- 奇数项也适用。例如 2，5，8，11，14 的首末和是 16，中间项 8 与自身相加也是 16。总和为 5 × 16 ÷ 2 = 40。\n\n**易错** 漏除以 2 会让答案翻倍。\n\n**提示** 倒序写两份，首尾和乘项数后减半。",
+      "source_label": "示例教材 · 第1章",
+      "related_ids": [
+        "p3"
+      ]
+    },
+    {
+      "id": "v1",
+      "kind": "preview",
+      "course": "数学示例课",
+      "chapter": "第1章 等差数列",
+      "title": "每一排都多 3 个座位",
+      "body_md": "小讲堂的前四排分别有 12、15、18、21 个座位。相邻两排的差是 3、3、3。若规定后面的每排都比前排多 3 个座位，这个规律就能一直用下去。\n\n- 等差数列 · 从第 2 项起，每项减去前一项都得到同一个常数的数列。判定时要检查所有相邻差。\n- 公差 · 相邻两项中后一项减前一项的固定差，记作 $d$。例如 $9,6,3,0$ 中 $d=-3$。\n\n差必须固定。数列 9，6，3，0 的公差是 -3；数列 4，4，4 的公差是 0。只看是否递增，不能判断是不是等差数列。",
+      "source_label": "示例预习 · 第1章",
+      "related_ids": [
+        "b1"
+      ],
+      "recall": [
+        {
+          "a": "等差数列（arithmetic sequence）中，从第 2 项起，每项减去前一项的差都是同一个常数。这个常数叫公差（common difference），记作 d。\nd = 15 - 12 = 18 - 15 = 3",
+          "q": "每一排都多 3 个座位"
+        }
+      ]
+    },
+    {
+      "id": "v2",
+      "kind": "preview",
+      "course": "数学示例课",
+      "chapter": "第1章 等差数列",
+      "title": "第 8 排要加几次？",
+      "body_md": "把第 1 排看成出发点。向后走一排，座位数增加 3；从第 1 排走到第 8 排，只走了 7 步。第 8 排的座位数是 12 + 7 × 3 = 33。\n\n- 首项 · 排在第一个位置的数，记作 $a_1$。代入通项时，$n=1$ 对应零次增加。\n- 通项公式 · 把项数和对应的项直接联系起来的公式。等差数列的通项为 $a_n=a_1+(n-1)d$。\n\n已知第 m 项和第 n 项时，它们相差 (n - m) 个公差。例如第 3 项为 8，第 7 项为 20，公差是 (20 - 8) ÷ (7 - 3) = 3，不能直接除以 7。",
+      "source_label": "示例预习 · 第1章",
+      "related_ids": [
+        "b2"
+      ],
+      "recall": [
+        {
+          "a": "首项（first term）是第 1 项。通项公式（general term formula）用项数直接表示相应的项。首项加上 (n - 1) 个公差，就是第 n 项。\n第 n 项 = 首项 + (n - 1) × 公差",
+          "q": "第 8 排要加几次？"
+        }
+      ]
+    },
+    {
+      "id": "v3",
+      "kind": "preview",
+      "course": "数学示例课",
+      "chapter": "第1章 等差数列",
+      "title": "8 排一共能坐多少人？",
+      "body_md": "前 n 项和（sum of the first n terms）是从首项到第 n 项的总和。把 8 排的座位数正写一行，再倒写一行，每列都得到 45。\n\n- 前 n 项和 · 从首项到第 $n$ 项的总和，记作 $S_n$。注意 $a_n$ 是最后一项，$S_n$ 是所有这些项的和。\n\n奇数项也适用。例如 2，5，8，11，14 的首末和是 16，中间项 8 与自身相加也是 16。总和为 5 × 16 ÷ 2 = 40。",
+      "source_label": "示例预习 · 第1章",
+      "related_ids": [
+        "b3"
+      ],
+      "recall": [
+        {
+          "a": "向后移动一列，正序增加一个公差，倒序恰好减少一个公差，所以每列的和不变。8 列合计 360，这是两份座位数，实际有 180 座。\n前 n 项和 = n × (首项 + 末项) ÷ 2",
+          "q": "8 排一共能坐多少人？"
+        }
+      ]
+    },
+    {
+      "id": "note",
+      "kind": "note",
+      "course": "数学示例课",
+      "chapter": "第1章 等差数列",
+      "title": "为什么少走一步",
+      "body_md": "# 示例笔记 · 为什么少走一步\n\n第 1 排是起点。求第 8 排只走 7 步。\n\n自查时把 $n=1$ 代回通项公式，应当得到首项。",
+      "source_label": "公开示例笔记",
+      "related_ids": [
+        "p2"
+      ]
+    },
+    {
+      "id": "retry",
+      "kind": "selftest",
+      "course": "数学示例课",
+      "chapter": "第1章 等差数列",
+      "title": "间隔数回忆",
+      "body_md": "从第 1 排到第 8 排，共增加 ____ 次。",
+      "source_label": "模拟错题 · 不含个人作答",
+      "related_ids": [
+        "p2"
+      ],
+      "answer_md": "7 次。第 1 排为起点。"
+    },
+    {
+      "id": "table",
+      "kind": "excerpt",
+      "course": "数学示例课",
+      "chapter": "第1章 等差数列",
+      "title": "排号与座位数",
+      "body_md": "| 排号 | 座位数 |\n|---|---|\n| 1 | 12 |\n| 2 | 15 |\n| 8 | 33 |\n\n$$a_n=12+(n-1)\\times3$$",
+      "source_label": "联调补充 · 表格与公式",
+      "related_ids": [
+        "p2"
+      ]
+    }
+  ],
+  "question_links": [
+    {
+      "question_id": "ap_01",
+      "chapter": "第1章 等差数列",
+      "resource_ids": [
+        "p1"
+      ],
+      "origin": "original",
+      "answer_source": "source",
+      "original_type": "choice",
+      "source_label": "示例习题 · 第 1 题",
+      "original_answer": "B。相邻两项的差依次为 -3、-3、-3，始终相同。A 的差是 2、4、8；C 是 3、5、7；D 是 1、2、3。"
+    },
+    {
+      "question_id": "ap_02",
+      "chapter": "第1章 等差数列",
+      "resource_ids": [
+        "p2"
+      ],
+      "origin": "original",
+      "answer_source": "source",
+      "original_type": "choice",
+      "source_label": "示例习题 · 第 2 题",
+      "original_answer": "B。从第 1 排到第 8 排只增加 7 次，12 + 7 × 3 = 33（个）。36 个是第 9 排的数量。"
+    },
+    {
+      "question_id": "ap_03",
+      "chapter": "第1章 等差数列",
+      "resource_ids": [
+        "p2"
+      ],
+      "origin": "original",
+      "answer_source": "source",
+      "original_type": "blank",
+      "source_label": "示例习题 · 第 3 题",
+      "original_answer": "3。两项之间有 7 - 3 = 4 个间隔，公差为 (20 - 8) ÷ 4 = 3。"
+    },
+    {
+      "question_id": "ap_04",
+      "chapter": "第1章 等差数列",
+      "resource_ids": [
+        "p3"
+      ],
+      "origin": "original",
+      "answer_source": "source",
+      "original_type": "blank",
+      "source_label": "示例习题 · 第 4 题",
+      "original_answer": "57。第 6 项为 2 + 5 × 3 = 17。前 6 项的和为 6 × (2 + 17) ÷ 2 = 57。"
+    },
+    {
+      "question_id": "ap_05",
+      "chapter": "第1章 等差数列",
+      "resource_ids": [
+        "p1"
+      ],
+      "origin": "original",
+      "answer_source": "source",
+      "original_type": "definition",
+      "source_label": "示例习题 · 第 5 题",
+      "original_answer": "从第 2 项起，每一项与前一项的差都等于同一个常数的数列叫等差数列。常数列满足定义，公差为 0。"
+    },
+    {
+      "question_id": "ap_06",
+      "chapter": "第1章 等差数列",
+      "resource_ids": [
+        "p2"
+      ],
+      "origin": "original",
+      "answer_source": "source",
+      "original_type": "definition",
+      "source_label": "示例习题 · 第 6 题",
+      "original_answer": "公差是等差数列中后一项减去前一项所得的固定差。这里 7 - 10 = -3，负号说明每一步都减少 3。"
+    },
+    {
+      "question_id": "ap_07",
+      "chapter": "第1章 等差数列",
+      "resource_ids": [
+        "p2"
+      ],
+      "origin": "original",
+      "answer_source": "source",
+      "original_type": "short",
+      "source_label": "示例习题 · 第 7 题",
+      "original_answer": "第 1 项就是 5，此时还没有增加。从第 1 项到第 10 项共跨过 9 个间隔，所以结果是 5 + 9 × 2 = 23。原式算的是第 11 项。"
+    },
+    {
+      "question_id": "ap_08",
+      "chapter": "第1章 等差数列",
+      "resource_ids": [
+        "p3"
+      ],
+      "origin": "original",
+      "answer_source": "source",
+      "original_type": "short",
+      "source_label": "示例习题 · 第 8 题",
+      "original_answer": "成立。把同一列数正序、倒序各写一遍，每一列的和都相等。中间一项与自身相加，也等于首项加末项。把 5 列的总和除以 2 即可。"
+    },
+    {
+      "question_id": "ap_09",
+      "chapter": "第1章 等差数列",
+      "resource_ids": [
+        "p1"
+      ],
+      "origin": "original",
+      "answer_source": "source",
+      "original_type": "written",
+      "source_label": "示例习题 · 第 9 题",
+      "original_answer": "前三项只能说明前两个差相等。反例为 2，5，8，12，最后一个差是 4。要证明整列等差，需要说明每一个相邻差都相同，例如明确给出从第 2 项起每项都比前一项多 3 的规则。"
+    },
+    {
+      "question_id": "ap_10",
+      "chapter": "第1章 等差数列",
+      "resource_ids": [
+        "p3"
+      ],
+      "origin": "original",
+      "answer_source": "source",
+      "original_type": "written",
+      "source_label": "示例习题 · 第 10 题",
+      "original_answer": "按对称位置配对，每对的平均值都等于首末两项的平均值；项数为奇数时，中间项也等于这个值。也可用求和公式：先把首末和乘以项数再除以 2，最后除以项数，就得到首末和的一半。"
+    },
+    {
+      "question_id": "ap_11",
+      "chapter": "第1章 等差数列",
+      "resource_ids": [
+        "p3"
+      ],
+      "origin": "original",
+      "answer_source": "source",
+      "original_type": "calculation",
+      "source_label": "示例习题 · 第 11 题",
+      "original_answer": "末排有 12 + (8 - 1) × 3 = 33 座。每对首尾排共 45 座，共 4 对，故总容量为 4 × 45 = 180 座。"
+    },
+    {
+      "question_id": "ap_12",
+      "chapter": "第1章 等差数列",
+      "resource_ids": [
+        "p2"
+      ],
+      "origin": "original",
+      "answer_source": "source",
+      "original_type": "calculation",
+      "source_label": "示例习题 · 第 12 题",
+      "original_answer": "公差为 (37 - 17) ÷ (9 - 4) = 4。由第 4 项退回 3 步得首项 17 - 3 × 4 = 5。第 15 项为 5 + 14 × 4 = 61。"
+    },
+    {
+      "question_id": "ap_multi",
+      "chapter": "第1章 等差数列",
+      "resource_ids": [
+        "p1"
+      ],
+      "origin": "adapted",
+      "answer_source": "authored"
+    },
+    {
+      "question_id": "card_t1",
+      "chapter": "第1章 等差数列",
+      "resource_ids": [
+        "t1"
+      ],
+      "origin": "derived",
+      "answer_source": "none"
+    },
+    {
+      "question_id": "card_t2",
+      "chapter": "第1章 等差数列",
+      "resource_ids": [
+        "t2"
+      ],
+      "origin": "derived",
+      "answer_source": "none"
+    },
+    {
+      "question_id": "card_t3",
+      "chapter": "第1章 等差数列",
+      "resource_ids": [
+        "t3"
+      ],
+      "origin": "derived",
+      "answer_source": "none"
+    },
+    {
+      "question_id": "card_t4",
+      "chapter": "第1章 等差数列",
+      "resource_ids": [
+        "t4"
+      ],
+      "origin": "derived",
+      "answer_source": "none"
+    },
+    {
+      "question_id": "card_t5",
+      "chapter": "第1章 等差数列",
+      "resource_ids": [
+        "t5"
+      ],
+      "origin": "derived",
+      "answer_source": "none"
+    }
+  ]
+}

@@ -20,7 +20,9 @@ import com.unischedule.review.importer.QuestionPackParser
 import com.unischedule.review.json.LiteJson
 import com.unischedule.review.lock.LockPromptFactory
 import com.unischedule.review.lock.LockPromptState
+import com.unischedule.review.model.DuplicateInDb
 import com.unischedule.review.model.ImportPlan
+import com.unischedule.review.model.PackFormatException
 import com.unischedule.review.model.QuestionContent
 import com.unischedule.review.model.QuestionDraft
 import com.unischedule.review.model.QuestionType
@@ -58,7 +60,20 @@ class ReviewRepository(private val context: Context) {
 
     private val appContext: Context = context.applicationContext
 
-    private val db get() = (appContext as UniScheduleApp).database
+    /**
+     * 仪器测试可注入内存库。生产路径不传，仍用 [UniScheduleApp] 的单例库。
+     * 这样「纯阅读包首次入库」这类外键问题能在真 Room 上验证，而不是只靠静态 SQL 推断。
+     */
+    private var injectedDatabase: com.unischedule.data.db.AppDatabase? = null
+
+    constructor(
+        context: Context,
+        database: com.unischedule.data.db.AppDatabase
+    ) : this(context) {
+        injectedDatabase = database
+    }
+
+    private val db get() = injectedDatabase ?: (appContext as UniScheduleApp).database
     private val reviewDao get() = db.reviewDao()
     private val scheduleDao get() = db.scheduleEventDao()
 
@@ -305,86 +320,141 @@ class ReviewRepository(private val context: Context) {
      */
     suspend fun importMobilePack(unzipped: MobilePackReader.Unzipped): MobilePackImportResult {
         val parsed = MobilePackReader.parse(unzipped)
+        val packId = parsed.manifest.packId
+        val today = ReviewDates.today()
 
-        // 图片随包交付：写到 app 内部文件目录，不依赖电脑本机 URL。
-        // 路径固定 cacheDir 之外的 filesDir/review_assets/<packId>/<文件名>，
-        // 只允许包内相对路径（Parser 已做白名单校验）。
-        val assetDir = File(appContext.filesDir, "review_assets/${parsed.manifest.packId}")
-        parsed.assets.forEach { entry ->
-            val path = entry.key
-            val bytes = entry.value
+        // ---------- 阶段 1：只解析和规划，一个字节都不写 ----------
+        // 外层清单与内层题库的包标识必须一致，否则资源会挂到别的包上。
+        val v3 = parsed.questionsJson?.let { QuestionPackParser.parse(it) }
+        if (v3 != null && v3.meta.packId != packId) {
+            throw PackFormatException(
+                "外层清单与题库的包标识不一致：$packId / ${v3.meta.packId}"
+            )
+        }
+        val drafts = v3?.valid ?: emptyList()
+        val draftHash = drafts.associate { it.id to it.contentHash }
+
+        // 用库内真实现状做题目去重：以前这里传空集，预览看不到「复用/冲突」。
+        val existingById = reviewDao.getAllQuestions().associateBy { it.id }
+        val v3Plan = v3?.let { parsedPack ->
+            val ids = drafts.map { it.id }
+            val hashes = drafts.map { it.contentHash }
+            val existingIds = ids.chunked(SQL_CHUNK)
+                .flatMap { reviewDao.findExistingIds(it) }.toSet()
+            val existingHashes = hashes.chunked(SQL_CHUNK)
+                .flatMap { reviewDao.findQuestionsByHashes(it) }
+                .map { it.contentHash }.toSet()
+            ImportPlanner.plan(parsedPack, existingIds, existingHashes)
+        }
+
+        // 资源/修订计划。旧包倒灌在这里就被挡住，不会碰图片和数据库。
+        val mobilePlan = planMobilePack(parsed, draftHash)
+        if (mobilePlan.rejectDowngrade) {
+            return MobilePackImportResult(
+                packName = packId,
+                questionsInserted = 0,
+                questionsReused = 0,
+                questionsSkipped = 0,
+                resourcesTouched = 0,
+                rejectedDowngrade = true,
+                skipReasons = mobilePlan.skipReasons
+            )
+        }
+
+        // 以库内实际 id 建立「包内题目 id → 本地题 id」映射，重复题不复制第二份。
+        val questionIds = LinkedHashMap<String, String>()
+        for (draft in drafts) {
+            val local = when {
+                draft.id in existingById -> draft.id
+                else -> existingById.values.firstOrNull { it.contentHash == draft.contentHash }?.id
+                    ?: draft.id
+            }
+            questionIds[draft.id] = local
+        }
+
+        // ---------- 阶段 2：图片先落临时目录，事务成功再提交 ----------
+        // Room 回滚不会撤销文件写入，所以不能直接写正式目录。
+        val tmpDir = File(appContext.filesDir, "review_assets_tmp/$packId")
+        val finalDir = File(appContext.filesDir, "review_assets/$packId")
+        parsed.assets.forEach { (path, bytes) ->
             val name = path.substringAfterLast('/')
             if (name.isNotBlank() && !name.contains("..")) {
-                File(assetDir, name).apply { parentFile?.mkdirs() }.writeBytes(bytes)
+                File(tmpDir, name).apply { parentFile?.mkdirs() }.writeBytes(bytes)
             }
         }
 
-        // 题目：交给原 V3 解析器与导入链
-        val questionIds = LinkedHashMap<String, String>()
         var insertedQuestions = 0
-        if (parsed.questionsJson != null) {
-            val v3 = QuestionPackParser.parse(parsed.questionsJson)
-            val plan = ImportPlanner.plan(v3, emptySet(), emptySet())
-            // 复用 commitImport 的落库逻辑，但要拿到每道题最终本地 id
-            val today = ReviewDates.today()
-            val now = System.currentTimeMillis()
-            insertedQuestions = db.withTransaction {
-                reviewDao.insertPack(
-                    ReviewPack(
-                        packId = v3.meta.packId, packName = v3.meta.packName,
-                        author = v3.meta.author, createdAt = v3.meta.createdAt,
-                        importedAt = ReviewDates.format(today), questionCount = 0
+        var touchedResources = 0
+        try {
+            db.withTransaction {
+                // 父包无条件先建/复用：纯阅读包没有题目，但资源和修订表都外键依赖它。
+                // insertPack 是 IGNORE，不会 REPLACE 已有父记录，更不会级联删掉老题。
+                if (reviewDao.getPack(packId) == null) {
+                    val fallbackName = parsed.resources.items.firstOrNull()?.let { res ->
+                        listOfNotNull(
+                            res.course.takeIf { it.isNotBlank() },
+                            res.chapter.takeIf { it.isNotBlank() },
+                            packId
+                        ).joinToString(" · ")
+                    } ?: packId
+                    reviewDao.insertPack(
+                        ReviewPack(
+                            packId = packId,
+                            packName = v3?.meta?.packName?.takeIf { it.isNotBlank() } ?: fallbackName,
+                            author = v3?.meta?.author,
+                            createdAt = v3?.meta?.createdAt,
+                            importedAt = ReviewDates.format(today),
+                            questionCount = 0
+                        )
                     )
-                )
-                val toInsert = plan.toInsert
-                val entities = toInsert.map { it.toEntity(v3.meta.packId, today, now) }
-                val before = reviewDao.countQuestions()
-                reviewDao.insertQuestions(entities)
-                // 用插入前后差值算真实新增数：主键冲突的行会被 IGNORE 掉，
-                // 不能靠「getQuestion != null」数（那样会把老题也数进去）
-                val n = reviewDao.countQuestions() - before
-                val existing = reviewDao.getPack(v3.meta.packId)?.questionCount ?: 0
-                reviewDao.updatePackCount(v3.meta.packId, existing + n)
-                n
-            }
-            // 全部题目的本地 id：先查映射/库内已有，再按 id
-            val allQuestions = reviewDao.getAllQuestions().associateBy { it.id }
-            for (draft in v3.valid) {
-                questionIds[draft.id] = when {
-                    draft.id in allQuestions -> draft.id
-                    else -> {
-                        val hit = allQuestions.values.firstOrNull {
-                            it.contentHash == draft.contentHash
-                        }
-                        hit?.id ?: draft.id
-                    }
                 }
+
+                val toInsert = v3Plan?.toInsert ?: emptyList()
+                if (toInsert.isNotEmpty()) {
+                    val before = reviewDao.countQuestions()
+                    reviewDao.insertQuestions(toInsert.map { it.toEntity(packId, today, System.currentTimeMillis()) })
+                    insertedQuestions = reviewDao.countQuestions() - before
+                    val oldCount = reviewDao.getPack(packId)?.questionCount ?: 0
+                    reviewDao.updatePackCount(packId, oldCount + insertedQuestions)
+                }
+
+                touchedResources = commitMobilePack(mobilePlan, questionIds)
             }
+
+            // 事务成功：把暂存图片提交到正式目录。
+            finalDir.mkdirs()
+            tmpDir.listFiles()?.forEach { src ->
+                if (src.isFile) src.copyTo(File(finalDir, src.name), overwrite = true)
+            }
+        } finally {
+            // 事务失败时清暂存；成功时清暂存副本（正式目录已有一份）。
+            tmpDir.deleteRecursively()
         }
 
-        // 资源 + 映射：走增量规划，绝不碰调度四列
-        val idToHash = if (parsed.questionsJson != null) {
-            QuestionPackParser.parse(parsed.questionsJson).valid
-                .associate { it.id to it.contentHash }
-        } else emptyMap()
-
-        val mobilePlan = planMobilePack(parsed, idToHash)
-        val touched = if (!mobilePlan.rejectDowngrade) {
-            commitMobilePack(mobilePlan, questionIds)
-        } else 0
-
+        val skipped = (v3?.invalid?.size ?: 0) + (v3?.duplicatesInFile?.size ?: 0) +
+            (v3Plan?.duplicatesInDb?.size ?: 0)
         return MobilePackImportResult(
-            packName = parsed.manifest.packId,
+            packName = packId,
             questionsInserted = insertedQuestions,
-            resourcesTouched = touched,
-            rejectedDowngrade = mobilePlan.rejectDowngrade,
-            skipReasons = mobilePlan.skipReasons
+            questionsReused = v3Plan?.duplicatesInDb?.size ?: 0,
+            questionsSkipped = skipped,
+            resourcesTouched = touchedResources,
+            rejectedDowngrade = false,
+            skipReasons = mobilePlan.skipReasons +
+                (v3?.invalid?.map { "第${it.index}题无效：${it.reasons.joinToString("、")}" } ?: emptyList()) +
+                (v3Plan?.duplicatesInDb?.map {
+                    "题目 ${it.draft.id} 与库内${if (it.matchedBy == DuplicateInDb.MatchBy.ID) "同 ID" else "同题干"}重复，已复用"
+                } ?: emptyList())
         )
     }
 
     data class MobilePackImportResult(
         val packName: String,
         val questionsInserted: Int,
+        /** 命中库内已有题、直接复用的数量（不重复插一份） */
+        val questionsReused: Int = 0,
+        /** 无效题 + 文件内重复 + 与库内冲突被跳过的数量 */
+        val questionsSkipped: Int = 0,
         val resourcesTouched: Int,
         val rejectedDowngrade: Boolean,
         val skipReasons: List<String>
@@ -481,7 +551,12 @@ class ReviewRepository(private val context: Context) {
          *
          * 应用锁拦截页每次都要传一个新值，否则「每次进来都是同一道题」。
          */
-        seed: Long? = null
+        seed: Long? = null,
+        /**
+         * 只出「有可点选项」的题。应用锁拦截页必须开：
+         * 它只会渲染选项复选框，抽到知识卡就没有可点项，提交永远被拦住。
+         */
+        requireOptions: Boolean = false
     ): List<ReviewSessionItem> {
         val all = if (course.isNullOrBlank()) reviewDao.getAllQuestions()
         else reviewDao.getQuestionsByCourse(course)
@@ -496,6 +571,9 @@ class ReviewRepository(private val context: Context) {
         val filtered = all
             .filter { tag.isNullOrBlank() || tag in QuestionContent.tags(it) }
             .filter { isWithinLearnedBoundary(it, progressByCourse) }
+            .filter { !requireOptions ||
+                (QuestionContent.type(it) != QuestionType.CARD &&
+                    QuestionContent.options(it).size >= 2) }
             .filter { question ->
                 if (!dueOnly) return@filter true
                 if (QuestionContent.type(question) == QuestionType.CARD) return@filter false
@@ -708,7 +786,9 @@ class ReviewRepository(private val context: Context) {
         recentIds: List<String> = emptyList()
     ): LockPromptState {
         val candidatesAll = reviewDao.getAllQuestions()
-            .filter { QuestionContent.type(it) != QuestionType.CARD } // 知识卡没有可点的答案
+            // 知识卡没有可点的答案；选项解析失败的非卡片题同样不能出。
+            .filter { QuestionContent.type(it) != QuestionType.CARD &&
+                QuestionContent.options(it).size >= 2 }
 
         if (candidatesAll.isEmpty()) return LockPromptState.EmptyBank
 

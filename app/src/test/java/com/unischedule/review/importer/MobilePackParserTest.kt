@@ -4,23 +4,22 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
-import java.io.File
 
 /**
  * 学习包解析与安全核验的单测。
  *
- * 样本直接读交接包解压出来的真实文件（resources-preview.json 与 questions-v3.json），
+ * 样本从工程内 app/src/test/resources/study-agent/ 加载，不依赖开发机临时目录。
  * manifest 则在内存里构造——这样测试既覆盖真实数据形状，又能精确制造坏输入。
  */
 class MobilePackParserTest {
 
-    private val temp = File(System.getProperty("java.io.tmpdir"), "studyagent-p1-VuQouZ")
-    private val questionsRaw by lazy {
-        File(temp, "questions-v3.json").readText(Charsets.UTF_8)
-    }
-    private val resourcesRaw by lazy {
-        File(temp, "resources-preview.json").readText(Charsets.UTF_8)
-    }
+    private fun fixture(name: String): String =
+        requireNotNull(javaClass.getResourceAsStream("/study-agent/$name")) {
+            "缺少测试样本 $name"
+        }.use { it.readBytes().toString(Charsets.UTF_8) }
+
+    private val questionsRaw by lazy { fixture("questions-v3.json") }
+    private val resourcesRaw by lazy { fixture("resources-preview.json") }
 
     /** 从真实 questions.json 提取 id → content_hash 所需的题干/课程 */
     private fun questionIds(): Set<String> {

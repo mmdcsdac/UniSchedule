@@ -177,57 +177,75 @@ class ReviewImportActivity : AppCompatActivity() {
             if (n >= 2) buf else null
         }
 
-    /** 完整学习包：解压核验 → 预览统计 → 确认落库 */
-    private fun importZip(uri: Uri) {
-        lifecycleScope.launch {
-            val bytes = withContext(Dispatchers.IO) {
-                com.unischedule.review.importer.MobilePackReader.readZipBytes(contentResolver, uri)
-            }
-            val unzipped = withContext(Dispatchers.IO) {
-                com.unischedule.review.importer.MobilePackReader.unzip(bytes)
-            }
-            // 先只做核验，确认文件没问题再展示统计
-            val parsed = withContext(Dispatchers.IO) {
-                com.unischedule.review.importer.MobilePackReader.parse(unzipped)
-            }
-            setBusy(false)
-            val questionCount = parsed.questionsJson?.let {
-                com.unischedule.review.importer.QuestionPackParser.parse(it).totalCount
-            } ?: 0
-            val msg = getString(
-                R.string.review_import_zip_summary,
-                parsed.resources.items.size, questionCount, parsed.assets.size
-            )
-            MaterialAlertDialogBuilder(this@ReviewImportActivity)
-                .setTitle(R.string.review_import_zip_title)
-                .setMessage(msg)
-                .setPositiveButton(R.string.review_import_confirm) { _, _ ->
-                    commitZip(unzipped)
-                }
-                .setNegativeButton(R.string.action_cancel, null)
-                .show()
+    /**
+     * 完整学习包：解压核验 → 预览统计 → 确认落库。
+     * 挂起函数，跑在 handleUri 的受控协程里——异常能进外层 try/catch，
+     * 不再用内层 launch 把失败悄悄吞掉。
+     */
+    private suspend fun importZip(uri: Uri) {
+        val bytes = withContext(Dispatchers.IO) {
+            com.unischedule.review.importer.MobilePackReader.readZipBytes(contentResolver, uri)
         }
+        val unzipped = withContext(Dispatchers.IO) {
+            com.unischedule.review.importer.MobilePackReader.unzip(bytes)
+        }
+        // 先只做核验，确认文件没问题再展示统计
+        val parsed = withContext(Dispatchers.IO) {
+            com.unischedule.review.importer.MobilePackReader.parse(unzipped)
+        }
+        setBusy(false)
+        val questionCount = parsed.questionsJson?.let {
+            com.unischedule.review.importer.QuestionPackParser.parse(it).totalCount
+        } ?: 0
+        val msg = getString(
+            R.string.review_import_zip_summary,
+            parsed.resources.items.size, questionCount, parsed.assets.size
+        )
+        MaterialAlertDialogBuilder(this@ReviewImportActivity)
+            .setTitle(R.string.review_import_zip_title)
+            .setMessage(msg)
+            .setPositiveButton(R.string.review_import_confirm) { _, _ ->
+                commitZip(unzipped)
+            }
+            .setNegativeButton(R.string.action_cancel, null)
+            .show()
     }
 
     private fun commitZip(unzipped: com.unischedule.review.importer.MobilePackReader.Unzipped) {
         setBusy(true)
         lifecycleScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                runCatching { repository.importMobilePack(unzipped) }.getOrNull()
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    repository.importMobilePack(unzipped)
+                }
+                setBusy(false)
+                val msg = buildString {
+                    append(getString(
+                        R.string.review_import_zip_done,
+                        result.questionsInserted, result.resourcesTouched
+                    ))
+                    if (result.questionsReused > 0 || result.questionsSkipped > 0) {
+                        append("\n").append(getString(
+                            R.string.review_import_zip_reuse,
+                            result.questionsReused, result.questionsSkipped
+                        ))
+                    }
+                    if (result.rejectedDowngrade) {
+                        append("\n").append(getString(R.string.review_import_zip_downgrade))
+                    }
+                }
+                binding.tvStatus.visibility = View.VISIBLE
+                binding.tvStatus.text = msg
+                Toast.makeText(this@ReviewImportActivity, msg, Toast.LENGTH_LONG).show()
+                // 被整包拒绝时留在页面上，让用户看见原因；成功才关闭。
+                if (!result.rejectedDowngrade) finish()
+            } catch (e: Exception) {
+                setBusy(false)
+                // 不吞诊断：把可操作的失败原因显示出来，用户能判断是包坏了还是权限问题。
+                val reason = e.message?.takeIf { it.isNotBlank() }
+                    ?: getString(R.string.review_import_failed, "学习包写入失败")
+                showError(reason)
             }
-            setBusy(false)
-            if (result == null) {
-                showError(getString(R.string.review_import_failed, "学习包写入失败"))
-                return@launch
-            }
-            val msg = getString(
-                R.string.review_import_zip_done,
-                result.questionsInserted, result.resourcesTouched
-            )
-            binding.tvStatus.visibility = View.VISIBLE
-            binding.tvStatus.text = msg
-            Toast.makeText(this@ReviewImportActivity, msg, Toast.LENGTH_LONG).show()
-            finish()
         }
     }
 

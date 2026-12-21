@@ -719,6 +719,8 @@
     <string name="review_import_zip_title">导入学习包</string>
     <string name="review_import_zip_summary">学习资料 %1$d 条 · 题目 %2$d 道 · 课件图 %3$d 张。确认导入？已有题目与复习进度会保留。</string>
     <string name="review_import_zip_done">学习包已导入：新增题目 %1$d 道，写入资料 %2$d 条</string>
+    <string name="review_import_zip_reuse">复用已有题目 %1$d 道，跳过无效或冲突 %2$d 道</string>
+    <string name="review_import_zip_downgrade">包版本低于本机已导入版本，已整包拒绝，未改动任何数据</string>
     <string name="review_resource_title">学习资料</string>
     <string name="review_resource_empty">这个题包还没有学习资料</string>
     <string name="review_resource_practice">练习</string>

@@ -7,26 +7,25 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
-import java.io.File
 
 /**
  * 端到端：直接吃真实 mobile-preview-v1.zip 字节，跑
  * 解压 → manifest 核验 → 题目/资源解析 → 增量决策 全链路。
  *
+ * 样本从工程内 app/src/test/resources/study-agent/ 加载，不依赖开发机临时目录。
  * 对应验收表第 1~3 条：18 题（2 单选/1 多选/15 卡）、19 阅读、3 图、18 关联，
  * 以及「已做几题后导入 ZIP 不清空进度」。
  */
 class MobilePackEndToEndTest {
 
-    private val zipFile = File(
-        System.getProperty("java.io.tmpdir"),
-        "studyagent-p1-VuQouZ/mobile-preview-v1.zip"
-    )
+    private fun fixture(name: String): ByteArray =
+        requireNotNull(javaClass.getResourceAsStream("/study-agent/$name")) {
+            "缺少测试样本 $name"
+        }.use { it.readBytes() }
 
     @Test
     fun `真实学习包全链路_18题19资源3图`() {
-        assertTrue("找不到样本 ZIP：${zipFile.absolutePath}", zipFile.exists())
-        val bytes = zipFile.readBytes()
+        val bytes = fixture("mobile-preview-v1.zip")
 
         val unzipped = MobilePackReader.unzip(bytes)
         assertEquals(6, unzipped.paths.size) // manifest + 5 files
@@ -51,7 +50,7 @@ class MobilePackEndToEndTest {
 
     @Test
     fun `真实题库跑原解析器_18全接_3种题型`() {
-        val unzipped = MobilePackReader.unzip(zipFile.readBytes())
+        val unzipped = MobilePackReader.unzip(fixture("mobile-preview-v1.zip"))
         val parsed = MobilePackReader.parse(unzipped)
         val result = QuestionPackParser.parse(parsed.questionsJson!!)
 
@@ -67,7 +66,7 @@ class MobilePackEndToEndTest {
 
     @Test
     fun `篡改一个图片字节_哈希不符整体退回`() {
-        val unzipped = MobilePackReader.unzip(zipFile.readBytes())
+        val unzipped = MobilePackReader.unzip(fixture("mobile-preview-v1.zip"))
         val bad = unzipped.files.toMutableMap()
         val png = bad["assets/slide-1.png"]!!.copyOf()
         png[10] = (png[10].toInt() xor 1).toByte()
@@ -83,7 +82,7 @@ class MobilePackEndToEndTest {
 
     @Test
     fun `阅读样本_表格公式与隐藏答案可渲染_关联可导航`() {
-        val unzipped = MobilePackReader.unzip(zipFile.readBytes())
+        val unzipped = MobilePackReader.unzip(fixture("mobile-preview-v1.zip"))
         val parsed = MobilePackReader.parse(unzipped)
         val byId = parsed.resources.items.associateBy { it.id }
 
@@ -117,7 +116,7 @@ class MobilePackEndToEndTest {
 
     @Test
     fun `先JSON后ZIP_进度保留_资源增量挂接`() {
-        val unzipped = MobilePackReader.unzip(zipFile.readBytes())
+        val unzipped = MobilePackReader.unzip(fixture("mobile-preview-v1.zip"))
         val parsed = MobilePackReader.parse(unzipped)
         val questionResult = QuestionPackParser.parse(parsed.questionsJson!!)
         val hashById = questionResult.valid.associate { it.id to it.contentHash }

@@ -135,6 +135,7 @@ class AppGateActivity : AppCompatActivity() {
                     repository.buildSession(
                         limit = 1,
                         remember = false,
+                        requireOptions = true, // 拦截页没有自评入口，只能出有选项的题
                         seed = System.currentTimeMillis()
                     )
                 }.getOrDefault(emptyList())
