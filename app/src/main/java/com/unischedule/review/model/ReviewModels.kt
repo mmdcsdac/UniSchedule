@@ -44,8 +44,14 @@ data class QuestionDraft(
     val tip: String?,
     val tags: List<String>,
     val difficulty: Int,
-    /** sha1(course + NUL + stem) */
+    /** sha1(course + NUL + stem)。保留旧算法：老题 ID 由它派生，改了会破坏历史映射 */
     val contentHash: String,
+    /**
+     * 完整内容指纹（type + 选项集合 + 答案集合 + 卡背正文）。
+     * 去重与冲突检测用它；旧 contentHash 只保留兼容用途。
+     * @see QuestionFingerprint
+     */
+    val fingerprint: String = contentHash,
     /** 知识体系：章节名（可选） */
     val chapter: String? = null,
     /** 知识体系：第几课时，从 1 开始（可选；null = 不参与「学过没学过」的边界判断） */

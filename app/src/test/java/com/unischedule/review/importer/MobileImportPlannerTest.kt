@@ -32,11 +32,13 @@ class MobileImportPlannerTest {
         localIds: Set<String> = emptySet(),
         hashes: Set<String> = emptySet(),
         hashById: Map<String, String> = emptyMap(),
+        fingerprintById: Map<String, String> = emptyMap(),
         resourceIds: Set<String> = emptySet()
     ) = MobileImportPlanner.ExistingState(
         packId = "sa_demo_ap_v1", storedRevision = storedRev,
         mappedIds = mapped, localQuestionIds = localIds,
         localContentHashes = hashes, existingHashById = hashById,
+        existingFingerprintById = fingerprintById,
         existingResourceIds = resourceIds
     )
 
@@ -133,7 +135,40 @@ class MobileImportPlannerTest {
             questionIdToHash = mapOf("ap_01" to "new_hash")
         )
         assertEquals(1, plan.conflictCount)
-        assertTrue(plan.skipReasons[0].contains("题干与库内版本不同"))
+        assertTrue(plan.skipReasons[0].contains("与库内版本不同"))
+    }
+
+    @Test
+    fun `完整指纹变化_标记冲突且文案说明是指纹`() {
+        val plan = MobileImportPlanner.plan(
+            questionsJson = "{}", resources = resources(emptyList()),
+            manifest = manifest(2),
+            existing = existing(
+                storedRev = 1,
+                localIds = setOf("ap_01"),
+                fingerprintById = mapOf("ap_01" to "fp_old")
+            ),
+            questionIdToHash = mapOf("ap_01" to "fp_new")
+        )
+        assertEquals(1, plan.conflictCount)
+        assertTrue(plan.skipReasons[0].contains("内容指纹"))
+    }
+
+    @Test
+    fun `同题干不同指纹_视为不同题不冲突`() {
+        val plan = MobileImportPlanner.plan(
+            questionsJson = "{}", resources = resources(emptyList()),
+            manifest = manifest(2),
+            existing = existing(
+                storedRev = 1,
+                localIds = setOf("ap_01"),
+                fingerprintById = mapOf("ap_01" to "fp_a")
+            ),
+            questionIdToHash = mapOf("ap_01" to "fp_a", "ap_02" to "fp_b")
+        )
+        // ap_01 指纹相同→复用不冲突；ap_02 是新变式→新增
+        assertEquals(0, plan.conflictCount)
+        assertEquals(1, plan.insertCount)
     }
 
     @Test

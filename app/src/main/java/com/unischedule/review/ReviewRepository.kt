@@ -178,8 +178,13 @@ class ReviewRepository(private val context: Context) {
         val questionsJson = parsed.questionsJson
 
         val externalRows = reviewDao.getExternalIdsByPack(packId)
-        val existingIds = reviewDao.getAllQuestions().map { it.id }.toSet()
-        val existingHashes = reviewDao.getAllQuestions().associate { it.id to it.contentHash }
+        val allQuestions = reviewDao.getAllQuestions()
+        val existingIds = allQuestions.map { it.id }.toSet()
+        val existingHashes = allQuestions.associate { it.id to it.contentHash }
+        // 只有新题有指纹；v7 老题 fingerprint 为 null，规划器回退旧哈希
+        val existingFingerprints = allQuestions.mapNotNull { q ->
+            q.fingerprint?.let { q.id to it }
+        }.toMap()
         val resourceIds = reviewDao.getResourcesByPack(packId).map { it.id }.toSet()
 
         val state = MobileImportPlanner.ExistingState(
@@ -189,6 +194,7 @@ class ReviewRepository(private val context: Context) {
             localQuestionIds = existingIds,
             localContentHashes = existingHashes.values.toSet(),
             existingHashById = existingHashes,
+            existingFingerprintById = existingFingerprints,
             existingResourceIds = resourceIds
         )
         return MobileImportPlanner.plan(parsed.questionsJson, parsed.resources,
@@ -332,19 +338,22 @@ class ReviewRepository(private val context: Context) {
             )
         }
         val drafts = v3?.valid ?: emptyList()
-        val draftHash = drafts.associate { it.id to it.contentHash }
+        // 指纹取代旧 contentHash 作为「题意是否变化」的判据：
+        // 同题干不同选项的变式有不同指纹，不会再被当成同一道题复用旧答案。
+        val draftHash = drafts.associate { it.id to it.fingerprint }
 
         // 用库内真实现状做题目去重：以前这里传空集，预览看不到「复用/冲突」。
         val existingById = reviewDao.getAllQuestions().associateBy { it.id }
         val v3Plan = v3?.let { parsedPack ->
             val ids = drafts.map { it.id }
-            val hashes = drafts.map { it.contentHash }
+            val fingerprints = drafts.map { it.fingerprint }
             val existingIds = ids.chunked(SQL_CHUNK)
                 .flatMap { reviewDao.findExistingIds(it) }.toSet()
-            val existingHashes = hashes.chunked(SQL_CHUNK)
-                .flatMap { reviewDao.findQuestionsByHashes(it) }
-                .map { it.contentHash }.toSet()
-            ImportPlanner.plan(parsedPack, existingIds, existingHashes)
+            // 用完整指纹查重：同题干不同选项的变式各有指纹，不会再被合并
+            val existingFingerprints = fingerprints.chunked(SQL_CHUNK)
+                .flatMap { reviewDao.findQuestionsByFingerprints(it) }
+                .mapNotNull { it.fingerprint }.toSet()
+            ImportPlanner.plan(parsedPack, existingIds, existingFingerprints)
         }
 
         // 资源/修订计划。旧包倒灌在这里就被挡住，不会碰图片和数据库。
@@ -366,7 +375,8 @@ class ReviewRepository(private val context: Context) {
         for (draft in drafts) {
             val local = when {
                 draft.id in existingById -> draft.id
-                else -> existingById.values.firstOrNull { it.contentHash == draft.contentHash }?.id
+                else -> existingById.values.firstOrNull { it.fingerprint == draft.fingerprint }?.id
+                    ?: existingById.values.firstOrNull { it.fingerprint == null && it.contentHash == draft.contentHash }?.id
                     ?: draft.id
             }
             questionIds[draft.id] = local
@@ -507,6 +517,7 @@ class ReviewRepository(private val context: Context) {
             tags = LiteJson.encodeNullableList(tags),
             difficulty = difficulty,
             contentHash = contentHash,
+            fingerprint = fingerprint,
             chapter = chapter,
             lessonIndex = lessonIndex,
             overallExplanation = overallExplanation,

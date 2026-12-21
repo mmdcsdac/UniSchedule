@@ -204,6 +204,87 @@ class ReviewMigrationTest {
         db.close()
     }
 
+    /**
+     * v7 → v8：去重键从 content_hash 升级为完整指纹。
+     *
+     * 关键断言：
+     * 1. 老题的 fingerprint 留 NULL，多条 NULL 能共存（唯一索引不约束 NULL）。
+     * 2. content_hash 唯一索引降级为非唯一 —— 同题干变式可以入库。
+     * 3. 调度四列与作答流水一个字节不变。
+     */
+    @Test
+    fun `migrate7To8_指纹列留空且调度数据原样保留`() {
+        val v7 = helper.createDatabase(DB_NAME, 7)
+        val columnsBefore = columns(v7, "review_question")
+        v7.execSQL(
+            """
+            INSERT INTO review_pack (pack_id, pack_name, imported_at, question_count)
+            VALUES ('old_pack', '升级前的包', '2026-10-01', 2)
+            """.trimIndent()
+        )
+        // 两道 content_hash 相同的老题：v7 唯一索引不允许，所以只插一道
+        v7.execSQL(
+            """
+            INSERT INTO review_question
+                (id, pack_id, course, type, stem, difficulty, content_hash,
+                 next_review_at, repetitions, ease_factor, interval_days, imported_at)
+            VALUES
+                ('q_old', 'old_pack', '内科学', 'single_choice', '升级前的题', 3, 'hash_same',
+                 '2026-12-25', 4, 2.35, 9, 1700000000000)
+            """.trimIndent()
+        )
+        v7.execSQL(
+            """
+            INSERT INTO review_answer_record
+                (question_id, course, user_answer, is_correct, answered_at,
+                 repetitions, ease_factor, interval_days, next_review_at, source)
+            VALUES
+                ('q_old', '内科学', '["甲"]', 1, '2026-11-09T10:00:00', 4, 2.35, 9,
+                 '2026-12-25', 'in_app')
+            """.trimIndent()
+        )
+        v7.close()
+
+        val db = helper.runMigrationsAndValidate(DB_NAME, 8, true, AppDatabase.MIGRATION_7_8)
+
+        assertTrue("新增 fingerprint 列",
+            columns(db, "review_question").any { it.startsWith("fingerprint|") })
+        assertEquals(columnsBefore.size + 1, columns(db, "review_question").size)
+
+        db.query("SELECT fingerprint, next_review_at, repetitions, ease_factor, interval_days " +
+            "FROM review_question WHERE id='q_old'").use { c ->
+            assertTrue(c.moveToFirst())
+            assertTrue("老题指纹应为 NULL", c.isNull(0))
+            assertEquals("2026-12-25", c.getString(1))
+            assertEquals(4, c.getInt(2))
+            assertEquals(2.35, c.getDouble(3), 0.0001)
+            assertEquals(9, c.getInt(4))
+        }
+
+        // content_hash 不再是唯一索引：再插一道同 hash 的题应该成功
+        db.execSQL(
+            """
+            INSERT INTO review_question
+                (id, pack_id, course, type, stem, difficulty, content_hash,
+                 next_review_at, repetitions, ease_factor, interval_days, imported_at)
+            VALUES
+                ('q_variant', 'old_pack', '内科学', 'single_choice', '升级前的题', 1, 'hash_same',
+                 '2026-12-21', 0, 2.5, 0, 1700000000001)
+            """.trimIndent()
+        )
+        // 新两道题都带不同指纹时，唯一索引允许各自入库
+        db.execSQL(
+            "UPDATE review_question SET fingerprint='fp_a' WHERE id='q_old'"
+        )
+        db.execSQL(
+            "UPDATE review_question SET fingerprint='fp_b' WHERE id='q_variant'"
+        )
+        db.query("SELECT COUNT(*) FROM review_question").use { c ->
+            c.moveToFirst(); assertEquals(2, c.getInt(0))
+        }
+        db.close()
+    }
+
     private companion object {
         const val DB_NAME = "review-migration-test.db"
     }

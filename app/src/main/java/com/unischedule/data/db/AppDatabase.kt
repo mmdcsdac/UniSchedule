@@ -50,7 +50,7 @@ import com.unischedule.data.entity.Todo
         ReviewExternalId::class,
         ReviewPackRevision::class
     ],
-    version = 7,
+    version = 8,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -93,7 +93,7 @@ abstract class AppDatabase : RoomDatabase() {
                 // 每个版本升级都必须写真正的 Migration
                 .addMigrations(
                     MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4,
-                    MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7
+                    MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8
                 )
                 .build()
 
@@ -427,6 +427,35 @@ abstract class AppDatabase : RoomDatabase() {
                             ON UPDATE NO ACTION ON DELETE CASCADE
                     )
                     """.trimIndent()
+                )
+            }
+        }
+
+        /**
+         * v7 → v8：去重键从「课程+题干」升级为完整内容指纹。
+         *
+         * 为什么必须迁移：旧 `content_hash` 唯一索引让同题干但选项/答案/卡背不同的
+         * 变式题进不了库（看板审阅清单优先修复 3）。新列 `fingerprint` 容纳完整指纹，
+         * 唯一索引改落在它上面。
+         *
+         * 老行 `fingerprint` 留 NULL —— SQLite 唯一索引允许多个 NULL，
+         * 老题全部共存，调度四列 / 作答流水 / 所有其他列一个字节都不动。
+         * 老题再次被导入时，规划器按 externalId / id / content_hash 命中复用，
+         * 不会重复插入，也不会因为没指纹而误判冲突。
+         */
+        internal val MIGRATION_7_8 = object : androidx.room.migration.Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `review_question` ADD COLUMN `fingerprint` TEXT")
+                // 旧唯一索引挡住同题干变式，改为非唯一
+                db.execSQL("DROP INDEX IF EXISTS `index_review_question_content_hash`")
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_review_question_content_hash` " +
+                        "ON `review_question` (`content_hash`)"
+                )
+                // 新唯一索引：NULL 不参与唯一性约束，老行全部留空
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_review_question_fingerprint` " +
+                        "ON `review_question` (`fingerprint`)"
                 )
             }
         }

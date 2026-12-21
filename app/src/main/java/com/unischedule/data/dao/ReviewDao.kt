@@ -94,6 +94,10 @@ interface ReviewDao {
     @Query("SELECT * FROM review_question WHERE content_hash IN (:hashes)")
     suspend fun findQuestionsByHashes(hashes: List<String>): List<ReviewQuestion>
 
+    /** 按完整内容指纹查重。v7 老行 fingerprint 为 NULL，不会被命中 */
+    @Query("SELECT * FROM review_question WHERE fingerprint IN (:fingerprints)")
+    suspend fun findQuestionsByFingerprints(fingerprints: List<String>): List<ReviewQuestion>
+
     /**
      * 写回某题的当前调度状态。
      *

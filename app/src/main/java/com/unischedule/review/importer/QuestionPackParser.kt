@@ -7,6 +7,7 @@ import com.unischedule.review.model.PackFormatException
 import com.unischedule.review.model.PackMeta
 import com.unischedule.review.model.ParsedPack
 import com.unischedule.review.model.QuestionDraft
+import com.unischedule.review.model.QuestionFingerprint
 import com.unischedule.review.model.QuestionType
 import java.security.MessageDigest
 
@@ -314,14 +315,26 @@ object QuestionPackParser {
         if (reasons.isNotEmpty()) return ItemResult.Bad(explicitId, reasons)
 
         val hash = contentHash(course, stem)
-        val id = explicitId ?: ("q_" + hash.take(12))
+        // 完整指纹：同题干但选项/答案/卡背不同的变式必须能各自入库。
+        // 看板清单明确要求「先比较 type、选项、标准答案和卡片正文」。
+        val fingerprint = QuestionFingerprint.compute(
+            course, stem, type!!, options, finalAnswer,
+            if (type == QuestionType.CARD) content else null
+        )
+        // ID 派生保留旧算法，保证老题 id 稳定；无 id 的变式若撞上前面的派生 id，
+        // 追加指纹后缀区分，否则同题干变式会主键冲突。
+        var id = explicitId ?: ("q_" + hash.take(12))
+        if (explicitId == null && !seenIds.add(id)) {
+            id = "q_" + fingerprint.take(12)
+            seenIds.add(id)
+        }
 
-        // ---- 去重：先 id 后 content_hash（需求 1）----
+        // ---- 去重：先 id 后完整指纹（看板清单「先比较 type/选项/答案/卡背」）----
         if (explicitId != null && !seenIds.add(explicitId)) {
             return ItemResult.Duplicate(explicitId, "文件内 id 重复")
         }
-        if (!seenHashes.add(hash)) {
-            return ItemResult.Duplicate(id, "文件内题干重复（与前面某题 content_hash 相同）")
+        if (!seenHashes.add(fingerprint)) {
+            return ItemResult.Duplicate(id, "文件内题目重复（题型/选项/答案/正文完全相同）")
         }
 
         val tags = LiteJson.stringListOrNull(obj["tags"])
@@ -387,6 +400,7 @@ object QuestionPackParser {
             tags = tags,
             difficulty = difficulty,
             contentHash = hash,
+            fingerprint = fingerprint,
             chapter = chapter,
             lessonIndex = lessonIndex,
             overallExplanation = overallExplanation,

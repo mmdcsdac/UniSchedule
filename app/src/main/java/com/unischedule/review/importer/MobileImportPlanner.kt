@@ -27,8 +27,13 @@ object MobileImportPlanner {
         val localQuestionIds: Set<String>,
         /** 库里已有题目的 content_hash（题干一致但 id 换了时命中） */
         val localContentHashes: Set<String>,
-        /** 库里每个本地题 id → content_hash，用于检测题干实质变化 */
+        /** 库里每个本地题 id → 旧 content_hash（老题兜底比对用） */
         val existingHashById: Map<String, String>,
+        /**
+         * 库里每个本地题 id → 完整内容指纹。v7 老题没有指纹（不在表里），
+         * 此时回退用 [existingHashById] 的旧 content_hash 比对。
+         */
+        val existingFingerprintById: Map<String, String> = emptyMap(),
         /** 库里已落地的资源 id */
         val existingResourceIds: Set<String>
     )
@@ -120,11 +125,14 @@ object MobileImportPlanner {
                     else -> externalId to QuestionAction.INSERT
                 }
 
-                // 实质变化：库里同 id 的题题干哈希变了 → 预览冲突，不能静默覆盖
-                val storedHash = existing.existingHashById[localId]
+                // 实质变化：按完整指纹判（type/选项/答案/卡背任一不同都是变式），
+                // 不拿旧答案自动判新题。v7 老题没指纹时回退旧 content_hash。
+                val storedFp = existing.existingFingerprintById[localId]
+                val storedHash = storedFp ?: existing.existingHashById[localId]
                 val changed = storedHash != null && storedHash != hash
                 if (changed) {
-                    skipReasons += "题目 $externalId 题干与库内版本不同（$storedHash → $hash），需用户确认"
+                    val kind = if (storedFp != null) "内容指纹" else "题干哈希（老题）"
+                    skipReasons += "题目 $externalId $kind 与库内版本不同（$storedHash → $hash），需用户确认"
                 }
 
                 questions += QuestionPlan(externalId, localId, hash, action, changed)

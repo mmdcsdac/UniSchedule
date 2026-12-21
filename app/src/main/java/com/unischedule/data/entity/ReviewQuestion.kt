@@ -30,8 +30,11 @@ import androidx.room.PrimaryKey
 @Entity(
     tableName = "review_question",
     indices = [
-        // 全局去重：content_hash = sha1(course + "\u0000" + stem)
-        Index(value = ["content_hash"], unique = true),
+        // 全局去重：fingerprint = sha1(type + 选项集合 + 答案集合 + 卡背 + 课程 + 题干)。
+        // 旧 content_hash 只覆盖课程+题干，同题干变式会被挡在门外 —— 改用完整指纹。
+        // 可空且允许多 NULL：v7 老行的指纹留空，升级时零数据改动。
+        Index(value = ["fingerprint"], unique = true),
+        Index(value = ["content_hash"]),
         Index(value = ["pack_id"]),
         Index(value = ["course"]),
         // 调度按「今天 ≥ next_review_at」筛待出题池
@@ -140,9 +143,16 @@ data class ReviewQuestion(
     @ColumnInfo(name = "difficulty")
     val difficulty: Int = 1,
 
-    /** sha1(course + NUL + stem)，导入去重用 */
+    /** sha1(course + NUL + stem)，老去重键，保留兼容；新导入判定用 [fingerprint] */
     @ColumnInfo(name = "content_hash")
     val contentHash: String,
+
+    /**
+     * 完整内容指纹（type + 选项集合 + 答案集合 + 卡背正文 + 课程 + 题干）。
+     * 唯一索引落在这一列；v7 升级的老行为 NULL，允许共存（SQLite 唯一索引不约束 NULL）。
+     */
+    @ColumnInfo(name = "fingerprint")
+    val fingerprint: String? = null,
 
     // ---------------- 当前调度状态 ----------------
 
