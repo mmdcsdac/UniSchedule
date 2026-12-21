@@ -322,6 +322,20 @@ interface ReviewDao {
         originalAnswer: String?, revision: Int
     )
 
+    /** 原题完整答案与来源（source / authored / ai_reference / none） */
+    data class OriginalAnswerInfo(
+        @androidx.room.ColumnInfo(name = "original_answer")
+        val originalAnswer: String?,
+        @androidx.room.ColumnInfo(name = "answer_source")
+        val answerSource: String
+    )
+
+    @Query(
+        "SELECT original_answer, answer_source FROM review_question_resource " +
+            "WHERE question_id = :questionId AND pack_id = :packId"
+    )
+    suspend fun originalAnswerInfo(questionId: String, packId: String): OriginalAnswerInfo?
+
     // ---- 外部 ID 映射 ----
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)

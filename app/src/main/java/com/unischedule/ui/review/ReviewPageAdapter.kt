@@ -69,6 +69,9 @@ class ReviewPageAdapter(
 
         /** 题后点「查看讲义」：宿主负责查关联资料并跳整页阅读；返回时作答现场不丢 */
         fun onOpenLecture(position: Int, item: ReviewSessionItem) {}
+
+        /** 题后点「查看原文答案」：宿主查原题答案并弹窗，AI 答案会标注来源 */
+        fun onOpenOriginalAnswer(position: Int, item: ReviewSessionItem) {}
     }
 
     /** 单页的作答状态 */
@@ -193,6 +196,11 @@ class ReviewPageAdapter(
                 if (state.submitted && mode == Mode.IN_APP) View.VISIBLE else View.GONE
             binding.btnOpenLecture.setOnClickListener {
                 callbacks.onOpenLecture(position, item)
+            }
+            binding.btnOriginalAnswer.visibility =
+                if (state.submitted && mode == Mode.IN_APP) View.VISIBLE else View.GONE
+            binding.btnOriginalAnswer.setOnClickListener {
+                callbacks.onOpenOriginalAnswer(position, item)
             }
         }
 

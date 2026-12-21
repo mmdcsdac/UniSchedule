@@ -14,6 +14,7 @@ import com.unischedule.data.entity.ReviewAnswerRecord
 import com.unischedule.data.entity.ReviewResource
 import com.unischedule.databinding.ActivityReviewSessionBinding
 import com.unischedule.review.ReviewRepository
+import com.unischedule.review.markdown.LiteMarkdown
 import com.unischedule.review.model.GradeResult
 import com.unischedule.review.model.ReviewSessionItem
 import kotlinx.coroutines.Dispatchers
@@ -178,6 +179,39 @@ class ReviewSessionActivity : AppCompatActivity(), ReviewPageAdapter.Callbacks {
                     .setNegativeButton(R.string.action_cancel, null)
                     .show()
             }
+        }
+    }
+
+    /**
+     * 题后「查看原文答案」：原文答案可能来自书本，也可能是 AI 生成的参考答案。
+     * 后者必须在标题上显眼标注，避免用户当成教材原文背。
+     */
+    override fun onOpenOriginalAnswer(position: Int, item: ReviewSessionItem) {
+        lifecycleScope.launch {
+            val answer = withContext(Dispatchers.IO) {
+                runCatching {
+                    repository.originalAnswerForQuestion(item.question.id, item.question.packId)
+                }.getOrNull()
+            }
+            if (answer == null) {
+                Toast.makeText(
+                    this@ReviewSessionActivity,
+                    R.string.review_no_original_answer,
+                    Toast.LENGTH_SHORT
+                ).show()
+                return@launch
+            }
+            MaterialAlertDialogBuilder(this@ReviewSessionActivity)
+                .setTitle(
+                    if (answer.isAiReference) {
+                        R.string.review_ai_reference_answer
+                    } else {
+                        R.string.review_original_answer
+                    }
+                )
+                .setMessage(LiteMarkdown.render(answer.text))
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
         }
     }
 

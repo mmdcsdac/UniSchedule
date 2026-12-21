@@ -736,6 +736,9 @@
     <string name="review_resource_not_found">资料不存在或已被删除</string>
     <string name="review_open_lecture">查看讲义</string>
     <string name="review_no_lecture">这道题没有关联讲义</string>
+    <string name="review_original_answer">查看原文答案</string>
+    <string name="review_no_original_answer">这道题没有原文答案</string>
+    <string name="review_ai_reference_answer">AI 参考答案（仅供参考）</string>
     <string name="nav_review">复习</string>
     <string name="title_review">复习</string>
 </resources>

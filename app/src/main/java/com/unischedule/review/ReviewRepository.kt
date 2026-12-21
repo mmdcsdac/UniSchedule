@@ -527,6 +527,15 @@ class ReviewRepository(private val context: Context) {
         return result
     }
 
+    /** 原题完整答案；AI 生成的答案要单独标注，不能让用户误以为是书上原文 */
+    data class OriginalAnswer(val text: String, val isAiReference: Boolean)
+
+    suspend fun originalAnswerForQuestion(questionId: String, packId: String): OriginalAnswer? {
+        val info = reviewDao.originalAnswerInfo(questionId, packId) ?: return null
+        val text = info.originalAnswer?.takeIf { it.isNotBlank() } ?: return null
+        return OriginalAnswer(text, info.answerSource == "ai_reference")
+    }
+
     /** 学习资料目录：某包的全部资源 */
     suspend fun resourcesByPack(packId: String): List<ReviewResource> =
         reviewDao.getResourcesByPack(packId)

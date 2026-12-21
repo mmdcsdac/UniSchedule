@@ -190,6 +190,15 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/spacing_md"
                 android:text="@string/review_open_lecture" />
+
+            <!-- 原题完整答案：AI 生成的答案在弹窗标题里显式标注来源 -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnOriginalAnswer"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_sm"
+                android:text="@string/review_original_answer" />
         </LinearLayout>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>
