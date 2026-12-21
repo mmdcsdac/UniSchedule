@@ -19,6 +19,7 @@ import com.unischedule.databinding.ItemReviewOptionSingleBinding
 import com.unischedule.databinding.ItemReviewPageBinding
 import com.unischedule.review.markdown.LiteMarkdown
 import com.unischedule.review.model.AnswerGrader
+import com.unischedule.review.model.CardKind
 import com.unischedule.review.model.GradeResult
 import com.unischedule.review.model.QuestionContent
 import com.unischedule.review.model.QuestionType
@@ -78,6 +79,8 @@ class ReviewPageAdapter(
         var grade: GradeResult? = null
         /** 解析区是否显示全部选项（默认只显示有问题的那几项） */
         var showAll: Boolean = false
+        /** 知识卡是否已点「验证答案」：在此之前正文/记忆点都藏着 */
+        var verified: Boolean = false
     }
 
     val states: Array<PageState> = Array(items.size) { PageState() }
@@ -113,21 +116,31 @@ class ReviewPageAdapter(
             }
             // 题干与知识卡正文都过一遍公式渲染：题库里大量 $d$ / $S_n$ 写法，
             // 直接展示会让用户看到原始 LaTeX，跟资料页不一致。
-            binding.tvStem.text = LiteMarkdown.render(item.question.stem)
+            // 知识卡验证前显示的是填空题干（记忆类挖空名词），不是原文。
+            val prompt = if (item.isCard) item.cardPresentation.prompt else item.question.stem
+            binding.tvStem.text = LiteMarkdown.render(prompt)
 
-            val cardBody = item.question.content
-            if (item.isCard && !cardBody.isNullOrBlank() && cardBody != item.question.stem) {
+            // ---- 知识卡：验证前藏正文，验证后按类型显示解析 / 完整原文 ----
+            binding.tvCardAnswerLabel.visibility = View.GONE
+            if (item.isCard && state.verified) {
+                val kind = item.cardPresentation.kind
+                binding.tvCardAnswerLabel.visibility = View.VISIBLE
+                binding.tvCardAnswerLabel.text = context.getString(
+                    if (kind == CardKind.CALC)
+                        R.string.review_card_answer_calc else R.string.review_card_answer_memory
+                )
                 binding.tvCardContent.visibility = View.VISIBLE
-                binding.tvCardContent.text = LiteMarkdown.render(cardBody)
+                binding.tvCardContent.text = LiteMarkdown.render(item.cardPresentation.answer)
             } else {
                 binding.tvCardContent.visibility = View.GONE
             }
 
             // ---- 记忆点 ----
-            // 选择题的记忆点常常直接把答案说破，**作答前不显示**，提交后再出现；
-            // 知识卡本身就是学习材料，记忆点属于正文的一部分，照常显示。
+            // 选择题：作答前不显示（常把答案说破）；
+            // 知识卡：验证答案之后才显示，避免提前剧透。
             val tip = item.question.tip
-            val showTip = !tip.isNullOrBlank() && (state.submitted || item.isCard)
+            val showTip = !tip.isNullOrBlank() &&
+                (state.submitted || (item.isCard && state.verified))
             if (showTip) {
                 binding.tvTip.visibility = View.VISIBLE
                 binding.tvTip.text = LiteMarkdown.render(tip ?: "")
@@ -137,12 +150,32 @@ class ReviewPageAdapter(
 
             // ---- 选项 / 知识卡自评按钮 ----
             binding.optionsContainer.removeAllViews()
+            binding.btnVerifyAnswer.visibility = View.GONE
             if (item.isCard) {
                 binding.optionsContainer.visibility = View.GONE
                 binding.btnSubmit.visibility = View.GONE
-                binding.cardActions.visibility = if (state.submitted) View.GONE else View.VISIBLE
-                binding.btnCardKnown.setOnClickListener { submitCard(position, correct = true) }
-                binding.btnCardUnknown.setOnClickListener { submitCard(position, correct = false) }
+                if (!state.verified) {
+                    // 第一步：先自己算 / 先回忆，点验证才展开答案
+                    binding.btnVerifyAnswer.visibility = View.VISIBLE
+                    binding.btnVerifyAnswer.setOnClickListener {
+                        state.verified = true
+                        notifyItemChanged(position)
+                    }
+                    binding.cardActions.visibility = View.GONE
+                } else {
+                    binding.btnVerifyAnswer.visibility = View.GONE
+                    binding.cardActions.visibility =
+                        if (state.submitted) View.GONE else View.VISIBLE
+                    val isCalc = item.cardPresentation.kind == CardKind.CALC
+                    binding.btnCardKnown.setText(
+                        if (isCalc) R.string.review_card_calc_known else R.string.review_card_known
+                    )
+                    binding.btnCardUnknown.setText(
+                        if (isCalc) R.string.review_card_calc_unknown else R.string.review_card_unknown
+                    )
+                    binding.btnCardKnown.setOnClickListener { submitCard(position, correct = true) }
+                    binding.btnCardUnknown.setOnClickListener { submitCard(position, correct = false) }
+                }
             } else {
                 binding.optionsContainer.visibility = View.VISIBLE
                 binding.cardActions.visibility = View.GONE
@@ -259,10 +292,23 @@ class ReviewPageAdapter(
 
             val title = SpannableStringBuilder()
             title.append(
-                when {
-                    item.isCard || grade.correct -> context.getString(R.string.review_result_correct)
-                    grade.partiallyCorrect -> context.getString(R.string.review_result_partial)
-                    else -> context.getString(R.string.review_result_wrong)
+                if (item.isCard) {
+                    // 知识卡是用户自评，结论用他刚才点的那个词，别硬套「回答正确/错误」
+                    val isCalc = item.cardPresentation.kind == CardKind.CALC
+                    context.getString(
+                        when {
+                            grade.correct && isCalc -> R.string.review_card_calc_known
+                            grade.correct -> R.string.review_card_known
+                            isCalc -> R.string.review_card_calc_unknown
+                            else -> R.string.review_card_unknown
+                        }
+                    )
+                } else {
+                    when {
+                        grade.correct -> context.getString(R.string.review_result_correct)
+                        grade.partiallyCorrect -> context.getString(R.string.review_result_partial)
+                        else -> context.getString(R.string.review_result_wrong)
+                    }
                 }
             )
             title.setSpan(

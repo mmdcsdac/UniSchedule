@@ -4,6 +4,8 @@ import android.app.KeyguardManager
 import android.content.Context
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -27,11 +29,19 @@ import kotlinx.coroutines.withContext
  *
  * ```kotlin
  * setShowWhenLocked(true)   // 锁屏时也显示本页
- * setTurnScreenOn(true)     // 点亮屏幕
- * window.addFlags(KEEP_SCREEN_ON)
+ * window.addFlags(KEEP_SCREEN_ON)  // 有限时长，见下方「熄屏兜底」
  * ```
  *
+ * 不再调用 `setTurnScreenOn(true)`：投递端已保证屏幕真的亮着才允许整页弹出。
+ * 这里再点亮一次，会让黑屏状态下的周期通知也把屏幕叫醒 —— 用户抱怨的「突然亮屏」。
+ *
  * `setShowWhenLocked` 是 API 27 才有的；minSdk 26 上退回 `FLAG_SHOW_WHEN_LOCKED`。
+ *
+ * ## 熄屏兜底
+ *
+ * 只有屏幕亮着才会弹这一页，但仍可能出现「用户走开、没关闭、屏幕一直亮」。
+ * 所以 KEEP_SCREEN_ON 只维持 [SCREEN_ON_TIMEOUT_MS]，到点清 flag 并 finish，
+ * 让系统按自己的休眠策略熄屏。用户主动操作会重置计时。
  *
  * ## 安全锁屏
  *
@@ -53,21 +63,35 @@ class LockScreenReviewActivity : AppCompatActivity(), ReviewPageAdapter.Callback
     private var items: List<ReviewSessionItem> = emptyList()
     private var adapter: ReviewPageAdapter? = null
 
+    private val handler = Handler(Looper.getMainLooper())
+    private val releaseScreenOn = Runnable {
+        // 到点不再常亮：撤掉 flag 并关页，屏幕交还给系统休眠策略
+        runCatching {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+        finish()
+    }
+
+    /** 用户有操作时重新计时，避免认真答题的人被强制踢走 */
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        scheduleScreenOff()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // 锁屏展示 + 亮屏（API 27+ 用新接口，26 用窗口标志兜底）
+        // 锁屏展示（API 27+ 用新接口，26 用窗口标志兜底）。
+        // 刻意不调用 setTurnScreenOn：投递端已经只在屏幕亮着时才弹整页，
+        // 这里再点亮会让黑屏周期通知也把手机叫醒。
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true)
-            setTurnScreenOn(true)
         } else {
             @Suppress("DEPRECATION")
-            window.addFlags(
-                WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
-                    WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
-            )
+            window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        scheduleScreenOff()
 
         binding = ActivityLockReviewBinding.inflate(layoutInflater)
         setContentView(binding.root)
@@ -104,6 +128,26 @@ class LockScreenReviewActivity : AppCompatActivity(), ReviewPageAdapter.Callback
         super.onResume()
         // 万一悬浮卡片先一步显示了（全屏意图延迟），整页出来后就把它收掉，避免两套 UI 叠着
         com.unischedule.review.lock.LockReviewOverlay.hide(this)
+        scheduleScreenOff()
+    }
+
+    override fun onPause() {
+        // 用户切走就撤销常亮定时器，别在他用别的 App 时把本页 finish 掉
+        handler.removeCallbacks(releaseScreenOn)
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacks(releaseScreenOn)
+        runCatching {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+        super.onDestroy()
+    }
+
+    private fun scheduleScreenOff() {
+        handler.removeCallbacks(releaseScreenOn)
+        handler.postDelayed(releaseScreenOn, SCREEN_ON_TIMEOUT_MS)
     }
 
     /**
@@ -204,5 +248,11 @@ class LockScreenReviewActivity : AppCompatActivity(), ReviewPageAdapter.Callback
 
         /** 锁屏复习一屏最多几题：锁屏上停留时间短，5 题足够，翻太多页反而累 */
         private const val LOCK_SESSION_SIZE = 5
+
+        /**
+         * 常亮上限：2 分钟无人操作就撤掉 KEEP_SCREEN_ON 并关页。
+         * 用户有触摸会重置；认真答题不会被打断，忘关也不会一直亮到天亮。
+         */
+        private const val SCREEN_ON_TIMEOUT_MS = 2 * 60_000L
     }
 }

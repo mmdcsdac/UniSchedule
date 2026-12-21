@@ -63,6 +63,17 @@ data class ReviewSessionItem(
 ) {
     val isCard: Boolean get() = type == QuestionType.CARD
 
+    /**
+     * 知识卡的作答形态：验证前显示什么、验证后显示什么。
+     * 非知识卡不会被 Adapter 读取，但给个安全默认值避免调用方判空。
+     */
+    val cardPresentation: CardPresentation
+        get() = CardPresenter.build(
+            stem = question.stem,
+            content = question.content,
+            tags = QuestionContent.tags(question)
+        )
+
     /** 展示顺序下的选项（知识卡为空） */
     val presentedOptions: List<String> get() = shuffled?.presented ?: originalOptions
 

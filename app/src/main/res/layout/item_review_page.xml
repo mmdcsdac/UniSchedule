@@ -43,6 +43,18 @@
             android:textColor="?attr/colorOnSurface"
             tools:text="急性心肌梗死最早升高的心肌损伤标志物是？" />
 
+        <!-- 知识卡验证后的正文标签：计算类=解析，记忆类=完整原文 -->
+        <TextView
+            android:id="@+id/tvCardAnswerLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_md"
+            android:textAppearance="?attr/textAppearanceLabelMedium"
+            android:textColor="?attr/colorPrimary"
+            android:visibility="gone"
+            tools:text="完整原文"
+            tools:visibility="visible" />
+
         <!-- 知识卡正文 -->
         <TextView
             android:id="@+id/tvCardContent"
@@ -85,6 +97,16 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_md"
             android:text="@string/review_submit" />
+
+        <!-- 知识卡：先藏答案，点这里才展开正文并露出自评按钮 -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnVerifyAnswer"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_md"
+            android:text="@string/review_card_verify"
+            android:visibility="gone" />
 
         <!-- 知识卡：自评（不需要选选项，但要让 SM-2 有依据） -->
         <LinearLayout

@@ -587,6 +587,11 @@
     <string name="review_multi_hint">可多选</string>
     <string name="review_card_known">记住了</string>
     <string name="review_card_unknown">还不熟</string>
+    <string name="review_card_verify">验证答案</string>
+    <string name="review_card_calc_known">算对了</string>
+    <string name="review_card_calc_unknown">算错了</string>
+    <string name="review_card_answer_calc">解析</string>
+    <string name="review_card_answer_memory">完整原文</string>
     <string name="review_collapse">收起</string>
     <string name="review_expand">展开解析</string>
     <string name="review_result_correct">回答正确</string>

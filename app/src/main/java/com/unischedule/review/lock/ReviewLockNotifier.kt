@@ -133,12 +133,18 @@ object ReviewLockNotifier {
         forceFullScreen: Boolean
     ) {
         val enhanced = settings.lockEnhancedEnabled
-        // 只有「用户此刻正在看屏幕」才整页弹出：
-        //  - forceFullScreen：亮屏触发 / 设置页测试按钮
-        //  - isKeyguardLocked：部分机型能正确报告锁屏（本机 vivo 在锁屏下也报 false，所以不能只靠它）
-        // 周期任务走默认值 → 屏幕没亮时只发通知，绝不把手机点亮
-        val fullScreen = enhanced && canUseFullScreenIntent(context) &&
-            (forceFullScreen || isKeyguardLocked(context))
+        // 只有「用户此刻正在看屏幕」才整页弹出。
+        // 关键：必须查 PowerManager.isInteractive（屏幕真的亮着），**不能**只靠
+        // isKeyguardLocked —— 屏幕熄灭时 keyguard 也是 locked，旧写法让 2 小时周期任务
+        // 在黑屏状态下挂上 fullScreenIntent，系统直接把屏幕点亮，就是「突然亮屏弹卡」的根因。
+        // 周期任务屏幕没亮 → 只发普通通知，绝不点亮屏幕。
+        val fullScreen = screenOnPolicy(
+            enhanced = enhanced,
+            canUseFullScreenIntent = canUseFullScreenIntent(context),
+            screenOn = isScreenOn(context),
+            forceFullScreen = forceFullScreen,
+            keyguardLocked = isKeyguardLocked(context)
+        )
 
         // 把「通知里宣布的这道题」带进整页，保证点开看到的是同一道
         val reviewIntent = activityIntent(context, prompt.questionId)
@@ -261,6 +267,25 @@ object ReviewLockNotifier {
         val manager = context.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
         manager.isKeyguardLocked
     }.getOrDefault(false)
+
+    /** 屏幕是否真的亮着。fullScreenIntent 会点亮屏幕，所以黑屏时必须只发普通通知。 */
+    fun isScreenOn(context: Context): Boolean = runCatching {
+        val manager = context.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+        manager.isInteractive
+    }.getOrDefault(false)
+
+    /**
+     * 是否允许挂 fullScreenIntent 的纯函数判定，供单测直接验证真值表。
+     * 屏幕灭 = 永远不允许，无论是不是锁屏、是不是强制整页。
+     */
+    internal fun screenOnPolicy(
+        enhanced: Boolean,
+        canUseFullScreenIntent: Boolean,
+        screenOn: Boolean,
+        forceFullScreen: Boolean,
+        keyguardLocked: Boolean
+    ): Boolean = enhanced && canUseFullScreenIntent && screenOn &&
+        (forceFullScreen || keyguardLocked)
 
     /**
      * 有没有「悬浮窗」权限（`SYSTEM_ALERT_WINDOW`，特殊权限，需用户手动开）。
