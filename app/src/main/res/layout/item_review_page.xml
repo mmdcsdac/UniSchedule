@@ -159,6 +159,15 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical" />
+
+            <!-- 题后跳讲义：入口一直在，未关联资料时点了给提示，不误导用户以为功能不存在 -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnOpenLecture"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_md"
+                android:text="@string/review_open_lecture" />
         </LinearLayout>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

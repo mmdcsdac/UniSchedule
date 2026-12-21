@@ -90,12 +90,12 @@ class MobilePackEndToEndTest {
         val mem = byId["mem"]!!
         val memRendered = com.unischedule.review.markdown.LiteMarkdown.render(mem.bodyMd)
         assertTrue("表格内容应保留", memRendered.contains("逐个验差"))
-        assertTrue("行内公式应保留", memRendered.contains("a_n=a_1+(n-1)d"))
+        assertTrue("行内公式应渲染为可读文本", memRendered.contains("aₙ=a₁+(n-1)d"))
 
         // table：表格 + 独立公式
         val table = byId["table"]!!
         val tableRendered = com.unischedule.review.markdown.LiteMarkdown.render(table.bodyMd)
-        assertTrue("公式应保留", tableRendered.contains("a_n=12+(n-1)\\times3"))
+        assertTrue("公式应渲染为可读文本", tableRendered.contains("aₙ=12+(n-1)×3"))
 
         // retry：隐藏答案在 answer_md，正文里不应泄露
         val retry = byId["retry"]!!

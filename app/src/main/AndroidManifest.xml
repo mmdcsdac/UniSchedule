@@ -173,6 +173,14 @@
             android:parentActivityName=".ui.review.ReviewHomeActivity"
             android:theme="@style/Theme.UniSchedule" />
 
+        <!-- 学习资料整页阅读：从目录或题后「查看讲义」进入，全屏看公式与图 -->
+        <activity
+            android:name=".ui.review.ReviewResourceDetailActivity"
+            android:exported="false"
+            android:label="@string/review_resource_title"
+            android:parentActivityName=".ui.review.ReviewResourceActivity"
+            android:theme="@style/Theme.UniSchedule" />
+
         <activity
             android:name=".ui.review.ReviewImportActivity"
             android:exported="true"

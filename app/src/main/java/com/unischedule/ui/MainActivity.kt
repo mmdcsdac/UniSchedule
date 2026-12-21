@@ -12,10 +12,9 @@ import com.unischedule.ui.timetable.TimetableFragment
 /**
  * 主界面：底部导航 + Fragment 容器。
  *
- * Phase 0 三个 Tab 都是 [PlaceholderFragment]。
- *  - 课表 Tab  → Phase 4 换成 TimetableFragment
- *  - 网站 Tab  → Phase 8 换成 WebNavFragment
- *  - 设置 Tab  → Phase 8 换成 SettingsFragment
+ * 四个 Tab：课表 / 待办 / 复习 / 设置。
+ *  - 复习 Tab  → ReviewTabFragment（原网站 Tab 已替换）
+ *  网站书签页（WebNavFragment）代码保留，但不再占用底部导航格位。
  */
 class MainActivity : AppCompatActivity() {
 
@@ -57,10 +56,9 @@ class MainActivity : AppCompatActivity() {
                     binding.fabImport.hide()
                     true
                 }
-                R.id.nav_web -> {
-                    show(TAG_WEB)
-                    setChromeVisible(true, R.string.title_web)
-                    // 导入 FAB 只在课表 Tab 有意义；网站页有自己的「添加网站」FAB
+                R.id.nav_review -> {
+                    show(TAG_REVIEW)
+                    setChromeVisible(true, R.string.title_review)
                     binding.fabImport.hide()
                     true
                 }
@@ -163,8 +161,8 @@ class MainActivity : AppCompatActivity() {
         TAG_TIMETABLE -> TimetableFragment()
         // 待办事项
         TAG_TODO -> com.unischedule.ui.todo.TodoFragment()
-        // Phase 8 起网站 Tab 换成书签导航
-        TAG_WEB -> com.unischedule.ui.web.WebNavFragment()
+        // 随手复习 Tab：统计看板 + 练习 / 题库包 / 学习资料（网站 Tab 已替换）
+        TAG_REVIEW -> com.unischedule.ui.review.ReviewTabFragment()
         // 设置 Tab：功能入口 + 数据管理 + 关于
         else -> com.unischedule.ui.settings.SettingsFragment()
     }
@@ -172,7 +170,7 @@ class MainActivity : AppCompatActivity() {
     private companion object {
         const val TAG_TIMETABLE = "tab_timetable"
         const val TAG_TODO = "tab_todo"
-        const val TAG_WEB = "tab_web"
+        const val TAG_REVIEW = "tab_review"
         const val TAG_SETTINGS = "tab_settings"
     }
 }

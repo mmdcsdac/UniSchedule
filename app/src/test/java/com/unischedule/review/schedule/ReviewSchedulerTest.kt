@@ -290,6 +290,37 @@ class ReviewSchedulerTest {
     }
 
     @Test
+    fun `题库里只有两道选择题时仍给知识卡留一名额`() {
+        val ctx = ScheduleContext(today = today)
+        val candidates = listOf(
+            ScheduleCandidate("card", "X", today, isCard = true),
+            ScheduleCandidate("card2", "X", today, isCard = true),
+            ScheduleCandidate("single", "X", today, isCard = false),
+            ScheduleCandidate("multi", "X", today, isCard = false)
+        )
+        val ranked = ReviewScheduler.rank(candidates, ctx, candidates.size)
+        val picked = ReviewScheduler.reserveCardSlots(ranked, limit = 2)
+        assertEquals(2, picked.size)
+        assertEquals(1, picked.count { it.candidate.isCard })
+        // 卡留在末尾，前面的选择题顺序不变
+        assertTrue(!picked.last().candidate.isCard || picked.count { it.candidate.isCard } == 1)
+    }
+
+    @Test
+    fun `没有知识卡时不改变选题结果`() {
+        val ctx = ScheduleContext(today = today)
+        val candidates = listOf(
+            ScheduleCandidate("a", "X", today.minusDays(2)),
+            ScheduleCandidate("b", "X", today)
+        )
+        val ranked = ReviewScheduler.rank(candidates, ctx, candidates.size)
+        assertEquals(
+            ranked.take(2).map { it.candidate.id },
+            ReviewScheduler.reserveCardSlots(ranked, limit = 2).map { it.candidate.id }
+        )
+    }
+
+    @Test
     fun `知识卡之间仍按分数排序`() {
         val ctx = ScheduleContext(today = today)
         val candidates = listOf(

@@ -8,19 +8,19 @@ import org.junit.Test
 class LiteMarkdownTest {
 
     @Test
-    fun `行内公式原样保留不被加粗解析吃掉`() {
+    fun `行内公式渲染为可读文本且不被加粗解析吃掉`() {
         val src = "相邻两项的差固定，${'$'}d=a_{n+1}-a_n${'$'}。加粗 **重点** 保留。"
         val out = LiteMarkdown.render(src)
-        assertTrue(out.contains("d=a_{n+1}-a_n"))
+        assertTrue(out.contains("d=aₙ₊₁-aₙ"))
         assertTrue(out.contains("重点"))
         assertFalse(out.contains("**"))
     }
 
     @Test
-    fun `独立公式块原样保留`() {
+    fun `独立公式块渲染为可读文本`() {
         val src = "推导：\n${'$'}${'$'}\nS_n = \\frac{n(a_1+a_n)}{2}\n${'$'}${'$'}\n结束"
         val out = LiteMarkdown.render(src)
-        assertTrue(out.contains("S_n = \\frac{n(a_1+a_n)}{2}"))
+        assertTrue(out.contains("Sₙ = (n(a₁+aₙ))/(2)"))
         assertTrue(out.contains("推导"))
     }
 

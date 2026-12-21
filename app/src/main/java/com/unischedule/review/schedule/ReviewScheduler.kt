@@ -396,6 +396,37 @@ object ReviewScheduler {
     }
 
     /**
+     * 给知识卡（简答题）留席位，避免题库里明明有卡却一道都出不来。
+     *
+     * 根因：[rankingComparator] 把卡排在选择题之后，[mixByCourse] 之后只取前 limit 题。
+     * 当选择题数量 ≥ limit 时，卡永远落在被截断的尾部 —— 用户会以为「简答题出题方式有误」。
+     * 这里用排名靠后的卡替换掉末尾的选择题，保持「先选择、后简答」的节奏。
+     *
+     * 池子里没有卡时原样返回，不强行改变题量。
+     */
+    fun reserveCardSlots(
+        ranked: List<ScoredCandidate>,
+        limit: Int,
+        minCards: Int = 1
+    ): List<ScoredCandidate> {
+        if (limit <= 0 || ranked.isEmpty() || minCards <= 0) return ranked.take(limit)
+        val head = ranked.take(limit)
+        val have = head.count { it.candidate.isCard }
+        if (have >= minCards) return head
+
+        val spare = ranked.drop(limit).filter { it.candidate.isCard }
+        if (spare.isEmpty()) return head
+
+        val result = head.toMutableList()
+        // 从末尾往前替换末尾的选择题，卡留在末尾，不打乱前面的作答节奏
+        val nonCardFromEnd = result.indices.filter { !result[it].candidate.isCard }.asReversed()
+        spare.take(minCards - have).forEachIndexed { i, card ->
+            if (i < nonCardFromEnd.size) result[nonCardFromEnd[i]] = card
+        }
+        return result
+    }
+
+    /**
      * 按课程铺开：轮流从每门课取一道。
      *
      * 目的是**覆盖**：一次练习里每门有货的课至少轮到一次，

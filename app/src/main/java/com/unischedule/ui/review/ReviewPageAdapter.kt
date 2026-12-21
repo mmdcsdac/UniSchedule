@@ -17,6 +17,7 @@ import com.unischedule.databinding.ItemReviewExplanationBinding
 import com.unischedule.databinding.ItemReviewOptionMultiBinding
 import com.unischedule.databinding.ItemReviewOptionSingleBinding
 import com.unischedule.databinding.ItemReviewPageBinding
+import com.unischedule.review.markdown.LiteMarkdown
 import com.unischedule.review.model.AnswerGrader
 import com.unischedule.review.model.GradeResult
 import com.unischedule.review.model.QuestionContent
@@ -64,6 +65,9 @@ class ReviewPageAdapter(
             selectedOriginal: List<String>,
             grade: GradeResult
         )
+
+        /** 题后点「查看讲义」：宿主负责查关联资料并跳整页阅读；返回时作答现场不丢 */
+        fun onOpenLecture(position: Int, item: ReviewSessionItem) {}
     }
 
     /** 单页的作答状态 */
@@ -107,12 +111,14 @@ class ReviewPageAdapter(
                     item.type.label + " · " + context.getString(R.string.review_multi_hint)
                 else -> item.type.label
             }
-            binding.tvStem.text = item.question.stem
+            // 题干与知识卡正文都过一遍公式渲染：题库里大量 $d$ / $S_n$ 写法，
+            // 直接展示会让用户看到原始 LaTeX，跟资料页不一致。
+            binding.tvStem.text = LiteMarkdown.render(item.question.stem)
 
             val cardBody = item.question.content
             if (item.isCard && !cardBody.isNullOrBlank() && cardBody != item.question.stem) {
                 binding.tvCardContent.visibility = View.VISIBLE
-                binding.tvCardContent.text = cardBody
+                binding.tvCardContent.text = LiteMarkdown.render(cardBody)
             } else {
                 binding.tvCardContent.visibility = View.GONE
             }
@@ -124,7 +130,7 @@ class ReviewPageAdapter(
             val showTip = !tip.isNullOrBlank() && (state.submitted || item.isCard)
             if (showTip) {
                 binding.tvTip.visibility = View.VISIBLE
-                binding.tvTip.text = tip
+                binding.tvTip.text = LiteMarkdown.render(tip ?: "")
             } else {
                 binding.tvTip.visibility = View.GONE
             }
@@ -148,6 +154,13 @@ class ReviewPageAdapter(
 
             // ---- 解析区 ----
             renderExplanation(item, state, position)
+
+            // ---- 题后跳讲义：提交后才出现，避免作答前剧透 ----
+            binding.btnOpenLecture.visibility =
+                if (state.submitted && mode == Mode.IN_APP) View.VISIBLE else View.GONE
+            binding.btnOpenLecture.setOnClickListener {
+                callbacks.onOpenLecture(position, item)
+            }
         }
 
         /** 重建选项行（单选 RadioButton 形态 / 多选 CheckBox 形态） */
@@ -339,7 +352,7 @@ class ReviewPageAdapter(
                     rowBinding.tvExplanation.visibility = View.GONE
                 } else {
                     rowBinding.tvExplanation.visibility = View.VISIBLE
-                    rowBinding.tvExplanation.text = explanation
+                    rowBinding.tvExplanation.text = LiteMarkdown.render(explanation)
                 }
                 binding.explanationList.addView(rowBinding.root)
             }
@@ -388,7 +401,7 @@ class ReviewPageAdapter(
         /** 解析区里的一段说明文字（统一字号与间距） */
         private fun buildExplanationText(text: String): TextView {
             val view = TextView(binding.root.context)
-            view.text = text
+            view.text = LiteMarkdown.render(text)
             view.textSize = 13f
             view.setTextColor(
                 resolveColor(

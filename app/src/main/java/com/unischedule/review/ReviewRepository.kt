@@ -471,6 +471,10 @@ class ReviewRepository(private val context: Context) {
     suspend fun resourcesByPack(packId: String): List<ReviewResource> =
         reviewDao.getResourcesByPack(packId)
 
+    /** 单条资料（整页阅读用；复合主键 pack_id + id） */
+    suspend fun resource(packId: String, id: String): ReviewResource? =
+        reviewDao.getResource(packId, id)
+
     /** 学习资料目录：某包的全部课程名 */
     suspend fun resourceCourses(packId: String): List<String> =
         reviewDao.getResourceCourses(packId)
@@ -576,7 +580,8 @@ class ReviewRepository(private val context: Context) {
                     QuestionContent.options(it).size >= 2) }
             .filter { question ->
                 if (!dueOnly) return@filter true
-                if (QuestionContent.type(question) == QuestionType.CARD) return@filter false
+                // 知识卡同样要到期：它在排序里排末尾，必须靠 reserveCardSlots 留席位，
+                // 不能在这里一刀切掉——否则锁屏路径永远看不到简答题。
                 val next = ReviewDates.parseDate(question.nextReviewAt) ?: return@filter true
                 !next.isAfter(today)
             }
@@ -594,7 +599,9 @@ class ReviewRepository(private val context: Context) {
             // C：错题回炉 —— 最近答错的题优先再出一次
             priorityIds = runCatching { settings.wrongQuestionIds.toSet() }.getOrDefault(emptySet())
         )
-        val ranked = ReviewScheduler.mixByCourse(rankedAll, context, limit)
+        val mixed = ReviewScheduler.mixByCourse(rankedAll, context, limit)
+        // 保证一套题里至少有一道知识卡（简答题）：它排末尾，不预留席位就会被 take(limit) 截掉
+        val ranked = ReviewScheduler.reserveCardSlots(mixed, limit)
         val byId = filtered.associateBy { it.id }
 
         val ordered = buildList {

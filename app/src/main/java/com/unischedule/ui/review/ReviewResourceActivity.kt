@@ -1,11 +1,10 @@
 package com.unischedule.ui.review
 
-import android.graphics.BitmapFactory
+import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -14,14 +13,11 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.unischedule.R
 import com.unischedule.data.entity.ReviewResource
 import com.unischedule.databinding.ActivityReviewResourceBinding
-import com.unischedule.databinding.ActivityReviewResourceDetailBinding
 import com.unischedule.databinding.ItemReviewResourceBinding
 import com.unischedule.review.ReviewRepository
-import com.unischedule.review.markdown.LiteMarkdown
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /**
  * P1 学习资料阅读页（只读，不进入 SM-2）。
@@ -115,34 +111,16 @@ class ReviewResourceActivity : AppCompatActivity() {
             .show()
     }
 
+    /**
+     * 打开整页阅读页。之前是 Dialog 小窗，字小图看不清；改为独立 Activity。
+     * 从目录进入时不需要返回题目，[EXTRA_RETURN_TO_QUESTION] 保持默认 false。
+     */
     private fun openDetail(resource: ReviewResource) {
-        val detail = ActivityReviewResourceDetailBinding.inflate(layoutInflater)
-        detail.tvTitle.text = resource.title
-        val meta = buildString {
-            append(resource.sourceLabel)
-            if (resource.page != null) append(" · 第 ${resource.page} 页")
-            if (resource.chapter.isNotBlank()) append(" · ${resource.chapter}")
-        }
-        detail.tvSource.text = meta
-        detail.tvBody.text = LiteMarkdown.render(resource.bodyMd)
-
-        // 图片只从本包本地文件加载；缺图时显示来源文字，不请求远程
-        val asset = resource.asset
-        if (!asset.isNullOrBlank()) {
-            val file = File(filesDir, "review_assets/$packId/${asset.substringAfterLast('/')}")
-            if (file.exists()) {
-                val bitmap = BitmapFactory.decodeFile(file.absolutePath)
-                if (bitmap != null) {
-                    detail.imgSlide.setImageBitmap(bitmap)
-                    detail.imgSlide.visibility = View.VISIBLE
-                }
-            }
-        }
-
-        MaterialAlertDialogBuilder(this)
-            .setView(detail.root)
-            .setPositiveButton(R.string.review_resource_back_answer, null)
-            .show()
+        startActivity(
+            Intent(this, ReviewResourceDetailActivity::class.java)
+                .putExtra(ReviewResourceDetailActivity.EXTRA_PACK_ID, resource.packId)
+                .putExtra(ReviewResourceDetailActivity.EXTRA_RESOURCE_ID, resource.id)
+        )
     }
 
     private class ResourceAdapter(

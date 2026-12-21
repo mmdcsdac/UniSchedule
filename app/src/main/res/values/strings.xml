@@ -728,4 +728,9 @@
     <string name="review_resource_memory">速记</string>
     <string name="review_resource_exam">考点</string>
     <string name="review_resource_back_answer">返回题目</string>
+    <string name="review_resource_not_found">资料不存在或已被删除</string>
+    <string name="review_open_lecture">查看讲义</string>
+    <string name="review_no_lecture">这道题没有关联讲义</string>
+    <string name="nav_review">复习</string>
+    <string name="title_review">复习</string>
 </resources>

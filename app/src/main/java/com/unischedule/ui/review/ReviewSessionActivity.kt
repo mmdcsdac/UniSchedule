@@ -8,8 +8,10 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.viewpager2.widget.ViewPager2
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.unischedule.R
 import com.unischedule.data.entity.ReviewAnswerRecord
+import com.unischedule.data.entity.ReviewResource
 import com.unischedule.databinding.ActivityReviewSessionBinding
 import com.unischedule.review.ReviewRepository
 import com.unischedule.review.model.GradeResult
@@ -143,6 +145,47 @@ class ReviewSessionActivity : AppCompatActivity(), ReviewPageAdapter.Callbacks {
                 }
             }
         }
+    }
+
+    /**
+     * 题后「查看讲义」：查这道题挂的学习资料，跳整页阅读。
+     *
+     * 关键：**不 finish 本页**。ViewPager 当前页、每页的已选选项与解析展开状态
+     * 都存在 [adapter] 的 PageState 里，startActivity 只是把本页压到后台；
+     * 用户按返回键回到这里，作答现场原样保留。
+     */
+    override fun onOpenLecture(position: Int, item: ReviewSessionItem) {
+        lifecycleScope.launch {
+            val resources = withContext(Dispatchers.IO) {
+                runCatching { repository.resourcesForQuestion(item.question.id) }
+                    .getOrDefault(emptyList())
+            }
+            if (resources.isEmpty()) {
+                Toast.makeText(this@ReviewSessionActivity, R.string.review_no_lecture, Toast.LENGTH_SHORT)
+                    .show()
+                return@launch
+            }
+            if (resources.size == 1) {
+                openLecture(resources[0])
+            } else {
+                MaterialAlertDialogBuilder(this@ReviewSessionActivity)
+                    .setTitle(R.string.review_open_lecture)
+                    .setItems(resources.map { it.title }.toTypedArray()) { _, which ->
+                        openLecture(resources[which])
+                    }
+                    .setNegativeButton(R.string.action_cancel, null)
+                    .show()
+            }
+        }
+    }
+
+    private fun openLecture(resource: ReviewResource) {
+        startActivity(
+            Intent(this, ReviewResourceDetailActivity::class.java)
+                .putExtra(ReviewResourceDetailActivity.EXTRA_PACK_ID, resource.packId)
+                .putExtra(ReviewResourceDetailActivity.EXTRA_RESOURCE_ID, resource.id)
+                .putExtra(ReviewResourceDetailActivity.EXTRA_RETURN_TO_QUESTION, true)
+        )
     }
 
     companion object {
