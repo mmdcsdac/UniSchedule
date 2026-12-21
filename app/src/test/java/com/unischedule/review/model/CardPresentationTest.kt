@@ -87,6 +87,27 @@ class CardPresentationTest {
     }
 
     @Test
+    fun `题干中文名词不在正文时改用括号内英文术语挖空`() {
+        val p = CardPresenter.build(
+            "首项（first term）",
+            "first term 排在第一个位置的数，记作 a₁。",
+            listOf("重点名词")
+        )
+        assertEquals(CardKind.MEMORY, p.kind)
+        assertEquals("____ 排在第一个位置的数，记作 a₁。", p.prompt)
+    }
+
+    @Test
+    fun `题干问什么是时挖正文定义主语`() {
+        val p = CardPresenter.build(
+            "什么是等差数列？",
+            "等差数列是从第 2 项起，每项减前一项都得同一个常数的数列。",
+            listOf("简答题")
+        )
+        assertEquals("____是从第 2 项起，每项减前一项都得同一个常数的数列。", p.prompt)
+    }
+
+    @Test
     fun `应用题tag判为计算类`() {
         val p = CardPresenter.build("求总容量", "216 座", listOf("应用题"))
         assertEquals(CardKind.CALC, p.kind)

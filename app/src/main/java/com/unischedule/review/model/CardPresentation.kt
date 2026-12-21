@@ -71,6 +71,17 @@ object CardPresenter {
     /** 正文里「出处 / 来源」之后是引用信息，不是定义，不能挖空也不能提前展示 */
     private val SOURCE_MARKERS = listOf("出处", "来源")
 
+    /** 题干括号里的英文术语（「首项（first term）」→ first term），正文出现时优先挖它 */
+    private val PAREN_TERM = Regex("[（(]([^）)]{2,40})[）)]")
+
+    /**
+     * 定义句主语（「等差数列是……」「公差指……」）。题干问的是「什么是 X」时，
+     * X 不在题干名词位上，这时挖正文里的定义主语，比挂一条空下划线有用得多。
+     */
+    private val DEFINITION_SUBJECT = Regex(
+        """^\s*([\u4e00-\u9fa5A-Za-z0-9 ]{2,24}?)(?:是指|是|指|称为|叫做|就是|系指)"""
+    )
+
     /**
      * 记忆类改写为填空：把名词在**定义正文**里首次出现的位置挖成 ____。
      *
@@ -85,12 +96,29 @@ object CardPresenter {
         val definitionEnd = SOURCE_MARKERS.mapNotNull { content.indexOf(it).takeIf { i -> i >= 0 } }
             .minOrNull() ?: content.length
         val definition = content.substring(0, definitionEnd).trim()
-        val term = stem.substringBefore('（').substringBefore('(').trim()
-            .takeIf { it.length in 2..24 }
-        val at = term?.let { definition.indexOf(it) } ?: -1
-        if (at >= 0 && term != null) {
-            return definition.substring(0, at) + "____" + definition.substring(at + term.length)
+
+        // 候选关键记忆点按优先级：题干中文名词 → 括号里英文术语 → 定义句主语。
+        // 这是本地规则，不是语义理解；真正按知识点挑词要看板在导出时给 key_term。
+        val candidates = LinkedHashMap<String, Int>()
+        stem.substringBefore('（').substringBefore('(').trim()
+            .takeIf { it.length in 2..24 }?.let { candidates[it] = 0 }
+        PAREN_TERM.find(stem)?.groupValues?.get(1)?.trim()
+            ?.takeIf { it.length in 2..40 }?.let { candidates[it] = 1 }
+        for (term in candidates.keys) {
+            val at = definition.indexOf(term, ignoreCase = true)
+            if (at >= 0) {
+                return definition.substring(0, at) + "____" + definition.substring(at + term.length)
+            }
         }
+
+        val subject = DEFINITION_SUBJECT.find(definition)?.groupValues?.get(1)?.trim()
+        if (!subject.isNullOrBlank()) {
+            val at = definition.indexOf(subject)
+            if (at >= 0) {
+                return definition.substring(0, at) + "____" + definition.substring(at + subject.length)
+            }
+        }
+
         // 题干已经是带横线的提问（如「解释为 ____」）就不再重复加
         if (BLANK_MARKERS.any { stem.contains(it) }) return stem
         return "$stem：____"
