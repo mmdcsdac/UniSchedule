@@ -1,6 +1,7 @@
 package com.unischedule.review
 
 import android.content.Context
+import com.unischedule.review.json.LiteJson
 import com.unischedule.review.schedule.ExamWeights
 
 /**
@@ -51,6 +52,23 @@ class ReviewSettings(context: Context) {
         get() = prefs.getFloat(KEY_EXAM_SOON, ExamWeights.DEFAULT_SOON.toFloat()).toDouble()
         set(value) = prefs.edit()
             .putFloat(KEY_EXAM_SOON, ExamWeights.clamp(value).toFloat()).apply()
+
+    /**
+     * 资料/题包的课程名 → 课表课程名。看板导出时课程名常带括号、后缀，
+     * 和课表对不上就匹配不到当天课程与考试日期；确认一次后永久生效。
+     */
+    var courseAliases: Map<String, String>
+        get() = LiteJson.decodeMapOrEmpty(prefs.getString(KEY_COURSE_ALIASES, null))
+        set(value) = prefs.edit()
+            .putString(KEY_COURSE_ALIASES, LiteJson.stringify(value)).apply()
+
+    /** 调度时把题目课程名换算成课表课程名；没对应过就原样返回 */
+    fun aliasFor(course: String): String = courseAliases[course] ?: course
+
+    fun setCourseAlias(from: String, to: String) {
+        if (from.isBlank() || to.isBlank() || from == to) return
+        courseAliases = courseAliases + (from to to)
+    }
 
     /** 恢复默认曲线 */
     fun resetExamWeights() {
@@ -217,6 +235,7 @@ class ReviewSettings(context: Context) {
         private const val KEY_RECENT_LOCK = "recent_lock_questions"
         private const val KEY_RECENT_SESSION = "recent_session_questions"
         private const val KEY_WRONG_BOOK = "wrong_book"
+        private const val KEY_COURSE_ALIASES = "course_aliases"
 
         /**
          * 只避开「刚看过的那一道」。

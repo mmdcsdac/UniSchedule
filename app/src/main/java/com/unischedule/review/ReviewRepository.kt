@@ -527,6 +527,29 @@ class ReviewRepository(private val context: Context) {
         return result
     }
 
+    /**
+     * 反查引用了这些讲义资源的本地题。
+     *
+     * 按 resource_ids_json 里的资源 id 精确比对，不靠章节文字去猜 ——
+     * 不同包里同名课程、同名章节的题不会被错误地拉进「相关题」。
+     */
+    suspend fun relatedQuestionIds(resourceIds: Collection<String>): Set<String> {
+        if (resourceIds.isEmpty()) return emptySet()
+        val wanted = resourceIds.toSet()
+        val result = LinkedHashSet<String>()
+        for (pack in reviewDao.getPacks()) {
+            for (link in reviewDao.getLinksByPack(pack.packId)) {
+                if (LiteJson.decodeListOrEmpty(link.resourceIdsJson).any { it in wanted }) {
+                    result.add(link.questionId)
+                }
+            }
+        }
+        return result
+    }
+
+    /** 课表里的课程名（去重），供资料课程名一次性对应使用 */
+    suspend fun timetableCourses(): List<String> = scheduleDao.getAllCourseTitles()
+
     /** 原题完整答案；AI 生成的答案要单独标注，不能让用户误以为是书上原文 */
     data class OriginalAnswer(val text: String, val isAiReference: Boolean)
 
@@ -630,10 +653,19 @@ class ReviewRepository(private val context: Context) {
          * 只出「有可点选项」的题。应用锁拦截页必须开：
          * 它只会渲染选项复选框，抽到知识卡就没有可点项，提交永远被拦住。
          */
-        requireOptions: Boolean = false
+        requireOptions: Boolean = false,
+        /** 只从这些题里出（练习相关题）；null = 不限制 */
+        onlyQuestionIds: Collection<String>? = null
     ): List<ReviewSessionItem> {
-        val all = if (course.isNullOrBlank()) reviewDao.getAllQuestions()
-        else reviewDao.getQuestionsByCourse(course)
+        val all = when {
+            onlyQuestionIds != null -> {
+                val ids = onlyQuestionIds.toSet()
+                if (ids.isEmpty()) emptyList()
+                else reviewDao.getAllQuestions().filter { it.id in ids }
+            }
+            course.isNullOrBlank() -> reviewDao.getAllQuestions()
+            else -> reviewDao.getQuestionsByCourse(course)
+        }
         if (all.isEmpty()) return emptyList()
 
         val today = ReviewDates.today()
@@ -956,7 +988,9 @@ class ReviewRepository(private val context: Context) {
     private fun ReviewQuestion.toCandidate(): ScheduleCandidate =
         ScheduleCandidate(
             id = id,
-            course = course,
+            // 用户确认过的「资料课程名 → 课表课程名」对应在这里生效：
+            // 课表权重和考试日期按课表名匹配，不对应就永远算不到一起
+            course = settings.aliasFor(course),
             nextReviewAt = ReviewDates.parseDate(nextReviewAt),
             difficulty = difficulty,
             // 知识体系：预习取「紧接着的一节」，复习按课时铺开

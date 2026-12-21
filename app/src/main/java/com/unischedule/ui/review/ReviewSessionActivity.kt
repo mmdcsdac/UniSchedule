@@ -66,11 +66,16 @@ class ReviewSessionActivity : AppCompatActivity(), ReviewPageAdapter.Callbacks {
     private fun loadSession() {
         val course = intent.getStringExtra(EXTRA_COURSE)
         val tag = intent.getStringExtra(EXTRA_TAG)
+        val questionIds = intent.getStringArrayExtra(EXTRA_QUESTION_IDS)?.toList()
 
         binding.tvProgress.setText(R.string.review_import_reading)
         lifecycleScope.launch {
             val session = withContext(Dispatchers.IO) {
-                runCatching { repository.buildSession(course = course, tag = tag) }
+                runCatching {
+                    repository.buildSession(
+                        course = course, tag = tag, onlyQuestionIds = questionIds
+                    )
+                }
                     .getOrDefault(emptyList())
             }
             if (session.isEmpty()) {
@@ -227,10 +232,21 @@ class ReviewSessionActivity : AppCompatActivity(), ReviewPageAdapter.Callbacks {
     companion object {
         const val EXTRA_COURSE = "extra_course"
         const val EXTRA_TAG = "extra_tag"
+        /** 只练这几道题（讲义反查出来的相关题）；null = 正常按条件组卷 */
+        const val EXTRA_QUESTION_IDS = "extra_question_ids"
 
-        fun intent(context: Context, course: String? = null, tag: String? = null): Intent =
-            Intent(context, ReviewSessionActivity::class.java)
-                .putExtra(EXTRA_COURSE, course)
-                .putExtra(EXTRA_TAG, tag)
+        fun intent(
+            context: Context,
+            course: String? = null,
+            tag: String? = null,
+            questionIds: Collection<String>? = null
+        ): Intent = Intent(context, ReviewSessionActivity::class.java)
+            .putExtra(EXTRA_COURSE, course)
+            .putExtra(EXTRA_TAG, tag)
+            .apply {
+                if (questionIds != null) {
+                    putExtra(EXTRA_QUESTION_IDS, questionIds.toTypedArray())
+                }
+            }
     }
 }

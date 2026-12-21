@@ -49,6 +49,15 @@
                 android:textAppearance="?attr/textAppearanceBodySmall"
                 android:textColor="?attr/colorOnSurfaceVariant" />
 
+            <!-- 课件上一页/下一页：同套课件按页码导航，不靠章节文字猜 -->
+            <LinearLayout
+                android:id="@+id/navContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_sm"
+                android:orientation="horizontal"
+                android:visibility="gone" />
+
             <ImageView
                 android:id="@+id/imgSlide"
                 android:layout_width="match_parent"
@@ -67,6 +76,14 @@
                 android:textAppearance="?attr/textAppearanceBodyMedium"
                 android:textColor="?attr/colorOnSurface"
                 android:textIsSelectable="true" />
+
+            <!-- 按资料类型动态填充：课件目录、速记回看、自查问答、核对答案、多图摘录 -->
+            <LinearLayout
+                android:id="@+id/extrasContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_md"
+                android:orientation="vertical" />
         </LinearLayout>
     </ScrollView>
 </LinearLayout>
