@@ -497,11 +497,34 @@ class ReviewRepository(private val context: Context) {
         val skipReasons: List<String>
     )
 
-    /** 取某题关联的资源，供题后「查看相关精讲」用 */
-    suspend fun resourcesForQuestion(questionId: String): List<ReviewResource> {
-        val link = reviewDao.getLinkForQuestion(questionId) ?: return emptyList()
-        val ids = LiteJson.decodeListOrEmpty(link.resourceIdsJson)
-        return ids.mapNotNull { reviewDao.getResource(link.packId, it) }
+    /**
+     * 取某题关联的资源，供题后「查看相关精讲」用。
+     *
+     * 同一道题可以挂在多个包下，每个包各有自己的讲义关联。合并所有关联，
+     * 按 (pack_id, resource_id) 去重；当前题所属包排在最前，优先展示。
+     */
+    suspend fun resourcesForQuestion(
+        questionId: String,
+        preferredPackId: String? = null
+    ): List<ReviewResource> {
+        val links = reviewDao.getLinksForQuestion(questionId)
+        if (links.isEmpty()) return emptyList()
+        val ordered = if (preferredPackId == null) {
+            links
+        } else {
+            links.sortedByDescending { it.packId == preferredPackId }
+        }
+        val seen = HashSet<Pair<String, String>>()
+        val result = ArrayList<ReviewResource>()
+        for (link in ordered) {
+            for (id in LiteJson.decodeListOrEmpty(link.resourceIdsJson)) {
+                // 复合主键是 (pack_id, id)，只按 id 去重会把不同包的同名资料误删
+                if (seen.add(link.packId to id)) {
+                    reviewDao.getResource(link.packId, id)?.let(result::add)
+                }
+            }
+        }
+        return result
     }
 
     /** 学习资料目录：某包的全部资源 */

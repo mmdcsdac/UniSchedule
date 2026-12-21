@@ -157,7 +157,9 @@ class ReviewSessionActivity : AppCompatActivity(), ReviewPageAdapter.Callbacks {
     override fun onOpenLecture(position: Int, item: ReviewSessionItem) {
         lifecycleScope.launch {
             val resources = withContext(Dispatchers.IO) {
-                runCatching { repository.resourcesForQuestion(item.question.id) }
+                runCatching {
+                    repository.resourcesForQuestion(item.question.id, item.question.packId)
+                }
                     .getOrDefault(emptyList())
             }
             if (resources.isEmpty()) {

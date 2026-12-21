@@ -297,8 +297,12 @@ interface ReviewDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertQuestionResources(links: List<ReviewQuestionResource>): List<Long>
 
-    @Query("SELECT * FROM review_question_resource WHERE question_id = :questionId")
-    suspend fun getLinkForQuestion(questionId: String): ReviewQuestionResource?
+    /**
+     * 一道题在所有包里的讲义关联。同题跨包复用时会有多条，不能只取一条 ——
+     * 否则题后「查看讲义」会漏掉另一个包的精讲。
+     */
+    @Query("SELECT * FROM review_question_resource WHERE question_id = :questionId ORDER BY pack_id")
+    suspend fun getLinksForQuestion(questionId: String): List<ReviewQuestionResource>
 
     @Query("SELECT * FROM review_question_resource WHERE pack_id = :packId")
     suspend fun getLinksByPack(packId: String): List<ReviewQuestionResource>
