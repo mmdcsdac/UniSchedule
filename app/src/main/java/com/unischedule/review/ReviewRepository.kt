@@ -41,7 +41,9 @@ import com.unischedule.review.stats.QuestionState
 import com.unischedule.review.stats.ReviewStats
 import com.unischedule.review.stats.ReviewStatsCalculator
 import com.unischedule.review.util.ReviewDates
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.LocalDate
 import java.time.ZoneId
@@ -95,9 +97,34 @@ class ReviewRepository(private val context: Context) {
      * 题目靠外键 CASCADE 删除；`review_answer_record` 保留（需求 8：
      * 「已产生的 answer_records 保留但标记题目失效」）。
      * 统计里「已掌握题数」只统计题目还存在的，所以这些流水自动不再计入掌握。
+     *
+     * **共享题转交**（看板清单优先修复 3）：一道题可能同时属于多个包
+     * （各包有各自的 external_id 映射）。直接删父包会把别的包还在用的题
+     * CASCADE 掉，导致那些包残缺、历史作答流水变成孤儿。删之前先查
+     * 哪些题还被其他包引用，把它们连同 question_resource 关联一起转交到
+     * 一个存活包，再删本包。整个流程在单事务内完成。
      */
-    suspend fun deletePack(packId: String): Boolean =
-        reviewDao.deletePack(packId) > 0
+    suspend fun deletePack(packId: String): Boolean = withContext(Dispatchers.IO) {
+        var deleted = false
+        db.withTransaction {
+            val questionIds = reviewDao.questionIdsInPack(packId)
+            if (questionIds.isNotEmpty()) {
+                // 一个题可能被多个包引用，取每个题的第一个存活包作为新归属
+                val refs = questionIds.chunked(SQL_CHUNK)
+                    .flatMap { reviewDao.otherPackRefsForQuestions(it, packId) }
+                    .groupBy { it.localQuestionId }
+                    .mapValues { it.value.first().packId }
+                if (refs.isNotEmpty()) {
+                    refs.forEach { (questionId, newPack) ->
+                        reviewDao.reassignQuestions(listOf(questionId), newPack)
+                        reviewDao.reassignQuestionResources(listOf(questionId), packId, newPack)
+                    }
+                }
+            }
+            deleted = reviewDao.deletePack(packId) > 0
+        }
+        deleted
+    }
 
     // ==================== 导入 ====================
 

@@ -59,6 +59,47 @@ interface ReviewDao {
     @Query("DELETE FROM review_pack WHERE pack_id = :packId")
     suspend fun deletePack(packId: String): Int
 
+    /** 某包里的全部本地题 id（删包转交用） */
+    @Query("SELECT id FROM review_question WHERE pack_id = :packId")
+    suspend fun questionIdsInPack(packId: String): List<String>
+
+    /**
+     * 这些本地题还被哪些**其他包**通过 external_id 映射引用。
+     * 返回 (local_question_id → 其他包 id)；删包时这些题要转交，不能跟着 CASCADE 一起没。
+     */
+    @Query(
+        "SELECT local_question_id, pack_id FROM review_external_id " +
+            "WHERE local_question_id IN (:questionIds) AND pack_id != :excludedPack " +
+            "GROUP BY local_question_id, pack_id"
+    )
+    suspend fun otherPackRefsForQuestions(
+        questionIds: List<String>,
+        excludedPack: String
+    ): List<MapEntry>
+
+    /** 把共享题转交给另一个包，避免删父包时 CASCADE 删掉别的包还在用的题 */
+    @Query("UPDATE review_question SET pack_id = :newPackId WHERE id IN (:questionIds)")
+    suspend fun reassignQuestions(questionIds: List<String>, newPackId: String)
+
+    /** 题目-资源关联同样带 pack_id 外键，转交时一起改，避免被 CASCADE 删掉 */
+    @Query(
+        "UPDATE review_question_resource SET pack_id = :newPackId " +
+            "WHERE question_id IN (:questionIds) AND pack_id = :oldPackId"
+    )
+    suspend fun reassignQuestionResources(
+        questionIds: List<String>,
+        oldPackId: String,
+        newPackId: String
+    )
+
+    /** 结果行封装（Room 不支持直接返回 Pair） */
+    data class MapEntry(
+        @androidx.room.ColumnInfo(name = "local_question_id")
+        val localQuestionId: String,
+        @androidx.room.ColumnInfo(name = "pack_id")
+        val packId: String
+    )
+
     // ==================== 题目 ====================
 
     /**
