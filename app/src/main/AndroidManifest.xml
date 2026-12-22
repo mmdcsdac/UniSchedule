@@ -390,9 +390,38 @@
                 android:resource="@xml/today_classes_widget_info" />
         </receiver>
 
+        <!-- 待办桌面小组件 -->
+        <receiver
+            android:name=".widget.TodoWidget"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/todo_widget_info" />
+        </receiver>
+
+        <!-- 刷题桌面小组件 -->
+        <receiver
+            android:name=".widget.ReviewWidget"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/review_widget_info" />
+        </receiver>
+
         <!-- 小组件列表数据服务。exported 按平台要求显式声明 -->
         <service
             android:name=".widget.TodayClassesWidget$TodayClassesService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+
+        <service
+            android:name=".widget.TodoWidget$TodoListService"
             android:exported="false"
             android:permission="android.permission.BIND_REMOTEVIEWS" />
 

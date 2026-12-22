@@ -354,6 +354,21 @@ interface ReviewDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertRevision(revision: ReviewPackRevision)
+
+    // ---- 刷题桌面组件 ----
+
+    /** 到期题数：next_review_at（下次复习日期）不大于今天即算到期 */
+    @Query(
+        """
+        SELECT COUNT(*) FROM review_question
+        WHERE next_review_at IS NOT NULL AND next_review_at <= :today
+        """
+    )
+    suspend fun countDue(today: String): Int
+
+    /** 今日已作答次数：answered_at（作答时间戳）按本地日期前缀比较 */
+    @Query("SELECT COUNT(*) FROM review_answer_record WHERE answered_at >= :dayStart")
+    suspend fun countAnsweredSince(dayStart: String): Int
 }
 
 /** 进度页用的聚合结果（非实体） */

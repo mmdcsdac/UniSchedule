@@ -69,8 +69,12 @@ class TimetableFragment : Fragment() {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        binding.btnPrevWeek.setOnClickListener { viewModel.goPrevWeek() }
-        binding.btnNextWeek.setOnClickListener { viewModel.goNextWeek() }
+        binding.btnPrevWeek.setOnClickListener {
+            binding.weekContent.animateSwitch(toLeft = false) { viewModel.goPrevWeek() }
+        }
+        binding.btnNextWeek.setOnClickListener {
+            binding.weekContent.animateSwitch(toLeft = true) { viewModel.goNextWeek() }
+        }
         binding.btnToday.setOnClickListener { viewModel.goToday() }
         binding.tvWeekLabel.setOnClickListener { showWeekPicker() }
         binding.timetableGrid.onSlotClick = { _, _, events ->
@@ -328,7 +332,7 @@ class TimetableFragment : Fragment() {
     }
 
     /**
-     * 周视图左右滑动切周。
+     * 周视图左右滑动切周：表头 + 网格整体跟手平移，达阈值后平滑滑出/滑入。
      *
      * 一屏放下整周之后，横向手势就空出来了 —— 拿它翻周比让用户去点
      * 左上角的小按钮顺手得多。
@@ -337,6 +341,7 @@ class TimetableFragment : Fragment() {
      * 时手指稍微斜一点就会误翻周（这是最招骂的一类交互 bug）。
      */
     private fun setupWeekSwipe() {
+        binding.weekContent.setSlideTarget(binding.weekGridScroll)
         binding.weekContent.onSwipeLeft = { viewModel.goNextWeek() }
         binding.weekContent.onSwipeRight = { viewModel.goPrevWeek() }
     }

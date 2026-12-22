@@ -81,11 +81,18 @@ class MainActivity : AppCompatActivity() {
         // 屏幕旋转后 FragmentManager 会自动恢复上一个 Tab 的 Fragment，
         // 这里若再设一次 selectedItemId 会触发 show()，与恢复出来的状态打架。
         if (savedInstanceState == null) {
-            binding.bottomNav.selectedItemId = R.id.nav_timetable
+            // 桌面组件点击可直达对应标签页，默认仍是课表
+            binding.bottomNav.selectedItemId = when (intent.getStringExtra(EXTRA_TAB)) {
+                TAB_TODO -> R.id.nav_todo
+                TAB_REVIEW -> R.id.nav_review
+                TAB_SETTINGS -> R.id.nav_settings
+                else -> R.id.nav_timetable
+            }
             // 首次启动就把该要的权限要了 —— 别等用户配好课表才发现收不到提醒
             PermissionGate.onFirstLaunch(this)
         }
     }
+
 
     /**
      * 顶部标题栏的显示与标题切换。
@@ -167,10 +174,17 @@ class MainActivity : AppCompatActivity() {
         else -> com.unischedule.ui.settings.SettingsFragment()
     }
 
-    private companion object {
+    companion object {
         const val TAG_TIMETABLE = "tab_timetable"
         const val TAG_TODO = "tab_todo"
         const val TAG_REVIEW = "tab_review"
         const val TAG_SETTINGS = "tab_settings"
+
+        /** 桌面组件点击直达标签页时用 */
+        const val EXTRA_TAB = "extra_tab"
+        const val TAB_TIMETABLE = "timetable"
+        const val TAB_TODO = "todo"
+        const val TAB_REVIEW = "review"
+        const val TAB_SETTINGS = "settings"
     }
 }

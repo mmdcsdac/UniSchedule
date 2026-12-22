@@ -239,6 +239,12 @@
     <string name="widget_today_title">今日课程</string>
     <string name="widget_today_desc">在桌面显示今天的课程安排</string>
     <string name="widget_today_empty">今天没有课</string>
+    <string name="widget_todo_title">待办</string>
+    <string name="widget_todo_desc">在桌面显示最近 5 条未完成待办</string>
+    <string name="widget_todo_empty">暂无待办</string>
+    <string name="widget_review_title">刷题</string>
+    <string name="widget_review_desc">在桌面显示到期题数并一键开始刷题</string>
+    <string name="widget_review_start">开始刷题</string>
 
     <!-- ==================== 设置页（Phase 8 补充） ==================== -->
     <string name="settings_reminder">上课提醒</string>
@@ -291,8 +297,8 @@
 
     <!-- ==================== 线上导入（教务系统） ==================== -->
     <string name="title_network_import">从教务系统导入</string>
-    <string name="net_entry_title">从教务系统导入</string>
-    <string name="net_entry_desc">用学号密码登录学校教务系统，直接抓取本学期课表</string>
+    <string name="net_entry_title">在线抓取课表（高级）</string>
+    <string name="net_entry_desc">需先在电脑浏览器抓一次接口地址；日常建议直接用上面的表格导入</string>
     <string name="net_intro">登录学校教务系统后自动抓取课表，抓到的数据仍会先让你核对列的含义、预览结果，确认后才写入课表。</string>
     <string name="net_username_hint">学号</string>
     <string name="net_password_hint">密码</string>
@@ -315,8 +321,8 @@
     <string name="net_failed">导入失败</string>
     <string name="net_failed_title">没能从教务系统取到课表</string>
     <string name="net_fallback_hint">提示：如果教务系统近期改版，可改用「从文件导入」——把教务系统导出的 Excel 或 CSV 选进来即可，功能完全一样。</string>
-    <string name="net_help_title">怎么获取课表接口地址</string>
-    <string name="net_help_body">教务系统没有公开的取数接口，需要从浏览器里抓一次：\n\n1. 电脑浏览器登录 hub.hust.edu.cn\n2. 按 F12 打开开发者工具，切到 Network（网络）面板\n3. 在页面上选一个日期，点「查询」\n4. 在 Network 列表里找到刚出现的那条请求，右键 → Copy → Copy link address\n5. 把地址粘贴到上面的「课表接口地址」\n\n如果地址里带了具体日期（如 2026-09-10），把它替换成 {date} 占位符，程序会按天自动填入。\n\n学校改版后地址可能变化，重新抓一次即可，不用等 App 更新。</string>
+    <string name="net_help_title">在线抓取为什么这么麻烦</string>
+    <string name="net_help_body">学校教务系统没有公开的课表接口，App 没法免配置自动同步。\n\n日常最省事的做法是表格导入：\n1. 在教务系统或学校官网下载课表 Excel / CSV，或在网页课表上选中表格复制，粘进 Excel / WPS 另存为 .xlsx 或 .csv\n2. 回到导入页点「选择课表文件」，确认列映射即可\n\n只有想让 App 按天自动抓取时才需要配置接口：\n1. 电脑浏览器登录 hub.hust.edu.cn，按 F12 → Network（网络）\n2. 在页面上选一天点「查询」，找到新出现的那条请求\n3. 右键 → Copy → Copy link address，粘贴到「课表接口地址」\n4. 若地址里带具体日期（如 2026-09-10），替换成 {date} 占位符\n\n学校改版后需重新抓一次，不用等 App 更新。</string>
 
     <!-- ==================== 外观与配色 ==================== -->
     <string name="title_theme_settings">外观与配色</string>
@@ -388,7 +394,7 @@
     <!-- 第一步：选文件 -->
     <string name="incoming_file">已接收到文件</string>
     <string name="pick_file_title">选择课表文件</string>
-    <string name="pick_file_body">支持从教务系统导出的 Excel 或 CSV 文件。选好后会先让你确认列的含义，再写入课表。</string>
+    <string name="pick_file_body">三步搞定：\n1. 从教务系统 / 学校官网下载课表 Excel 或 CSV；网页课表也可以直接选中表格复制，粘进 Excel / WPS 另存为 .xlsx 或 .csv\n2. 没有现成表格？点下方「复制示例 CSV」按同样的列名填\n3. 点下面按钮选文件，核对列含义后写入课表（重复导入会自动跳过已有课程，不会覆盖进度）</string>
     <string name="action_pick_file">选择文件</string>
     <!-- %1$s 由 TableReaders.SUPPORTED_EXTENSIONS 填充，避免两处各写一份格式列表 -->
     <string name="pick_file_formats">支持格式：%1$s\n文件不会被上传，全部在本机解析。</string>

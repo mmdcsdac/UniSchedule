@@ -49,6 +49,16 @@ interface TodoDao {
     @Query("UPDATE todo SET scheduled_free_at = :at WHERE id = :id")
     suspend fun setScheduledFreeAt(id: Long, at: Long?)
 
+    /** 待办桌面组件：最近要办的 5 条未完成任务，有截止时间的排前 */
+    @Query(
+        """
+        SELECT * FROM todo WHERE done = 0
+        ORDER BY CASE WHEN due_at IS NULL THEN 1 ELSE 0 END, due_at ASC, id ASC
+        LIMIT 5
+        """
+    )
+    suspend fun widgetTodos(): List<Todo>
+
     @Query("SELECT COUNT(*) FROM todo WHERE done = 0")
     fun observePendingCount(): Flow<Int>
 

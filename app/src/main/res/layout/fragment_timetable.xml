@@ -90,6 +90,7 @@
           表头与网格一起横向滑动，7 天都能看到。
         -->
         <HorizontalScrollView
+            android:id="@+id/weekGridScroll"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
