@@ -42,6 +42,20 @@ interface TodoDao {
     @Query("SELECT * FROM todo WHERE done = 0 AND reminder_mode != 'NONE'")
     suspend fun getPendingForReminder(): List<Todo>
 
+    /** 未完成的「日程」分类待办（有起止时间），空闲提醒必须避开它们 */
+    @Query(
+        """
+        SELECT * FROM todo
+        WHERE done = 0 AND category = '日程'
+          AND start_at IS NOT NULL AND due_at IS NOT NULL AND due_at > start_at
+        """
+    )
+    suspend fun getPendingSchedules(): List<Todo>
+
+    /** 全部待办 id（含已完成），用于精确取消不再需要提醒的闹钟 */
+    @Query("SELECT id FROM todo")
+    suspend fun allIds(): List<Long>
+
     @Query("UPDATE todo SET done = :done, completed_at = :completedAt WHERE id = :id")
     suspend fun setDone(id: Long, done: Boolean, completedAt: Long?)
 

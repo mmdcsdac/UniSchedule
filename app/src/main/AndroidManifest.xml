@@ -412,6 +412,13 @@
             android:label="@string/todo_add_title"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- 空闲提醒规则设置 -->
+        <activity
+            android:name=".ui.todo.FreeTimeSettingsActivity"
+            android:exported="false"
+            android:label="@string/free_time_settings_title"
+            android:parentActivityName=".ui.MainActivity" />
+
         <!-- 待办组件条目点击分发（圆圈完成 / 打开待办页） -->
         <receiver
             android:name=".widget.TodoWidgetActionReceiver"

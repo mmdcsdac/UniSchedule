@@ -58,6 +58,7 @@ class TodoEditorActivity : AppCompatActivity() {
     private lateinit var endButton: TextView
     private lateinit var dueButton: TextView
     private lateinit var customButton: TextView
+    private lateinit var freeTimeSettingsLink: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -213,12 +214,32 @@ class TodoEditorActivity : AppCompatActivity() {
             mode = modeButtons[checkedId] ?: TodoReminderMode.NONE
             customButton.visibility =
                 if (mode == TodoReminderMode.CUSTOM) View.VISIBLE else View.GONE
+            freeTimeSettingsLink.visibility =
+                if (mode == TodoReminderMode.FREE_TIME) View.VISIBLE else View.GONE
         }
         root.addView(modeGroup)
+
+        freeTimeSettingsLink = TextView(this).apply {
+            text = getString(R.string.todo_free_time_settings)
+            textSize = 12f
+            setPadding(dp(36), dp(6), 0, dp(4))
+            setTextColor(resolveAttr(com.google.android.material.R.attr.colorPrimary))
+            setOnClickListener {
+                startActivity(
+                    android.content.Intent(
+                        this@TodoEditorActivity,
+                        com.unischedule.ui.todo.FreeTimeSettingsActivity::class.java
+                    )
+                )
+            }
+        }
+        root.addView(freeTimeSettingsLink)
 
         renderCategoryButtons()
         renderTimeSections()
         renderTimes()
+        freeTimeSettingsLink.visibility =
+            if (mode == TodoReminderMode.FREE_TIME) View.VISIBLE else View.GONE
 
         val scroll = android.widget.ScrollView(this).apply { addView(root) }
         val builder = MaterialAlertDialogBuilder(this)

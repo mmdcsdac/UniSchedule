@@ -106,6 +106,19 @@ class TodoFragment : Fragment() {
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { marginEnd = dp(8) })
         }
+        row.addView(TextView(requireContext()).apply {
+            text = getString(R.string.todo_filter_settings)
+            tag = "free_time_settings"
+            textSize = 12f
+            setPadding(dp(10), dp(6), dp(10), dp(6))
+            setTextColor(resolveAttr(com.google.android.material.R.attr.colorPrimary))
+            setOnClickListener {
+                startActivity(Intent(requireContext(), FreeTimeSettingsActivity::class.java))
+            }
+        }, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { marginEnd = dp(8) })
         renderFilterChips()
     }
 
@@ -113,6 +126,7 @@ class TodoFragment : Fragment() {
         val row = binding.filterRow
         for (i in 0 until row.childCount) {
             val chip = row.getChildAt(i) as TextView
+            if (chip.tag == "free_time_settings") continue
             val selected = (i == 0 && filter == null) ||
                 (i > 0 && filter == TodoCategory.ALL.getOrNull(i - 1))
             chip.background = android.graphics.drawable.GradientDrawable().apply {

@@ -1,6 +1,7 @@
 package com.unischedule.data.todo
 
 import com.unischedule.data.entity.ScheduleEvent
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -8,97 +9,131 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 /**
+ * 一段时间被占用（上课、日程待办、或已安排的提醒）。
+ *
+ * 用毫秒区间而不是课程对象，是为了让「课程」与「日程待办」「别的空闲提醒」
+ * 用同一套空档扫描逻辑，不再只避课程。
+ */
+data class BusySpan(val start: Long, val end: Long)
+
+/**
  * 「空闲时间提醒」的落点计算。
  *
  * ## 解决什么问题
  *
  * 作业提醒最怕撞在上课时间 —— 手机在口袋里震一下，你却正在听讲。
- * 这个模式让提醒只在**没课的空档**里响：把当天有课的时间段抠掉，
+ * 这个模式让提醒只在**没课、没日程、没别的提醒**的空档里响：把当天被占用的时间段抠掉，
  * 剩下的空隙里挑一个够长的，把提醒放在它的开头。
  *
  * ## 规则
  *
- * - 只考虑 [DAY_START, DAY_END] 之内（22:00 之后的提醒没有意义）
- * - 空隙必须 ≥ [minFreeMinutes]（默认 20 分钟）——太短的课间不值得打扰
- * - 当天没有合适空隙就往后找，最多 [MAX_DAYS_AHEAD] 天
- * - 事件列表里的空档由「排序后相邻两节课之间的间隔」推出
+ * - 只考虑 [FreeTimeConfig.dayStart, FreeTimeConfig.dayEnd] 之内
+ * - 空隙必须 ≥ [FreeTimeConfig.minFreeMinutes]（默认 20 分钟）——太短的课间不值得打扰
+ * - 当天没有合适空隙就往后找，最多 [FreeTimeConfig.maxDaysAhead] 天
+ * - 空档由「排序后相邻两个占用区间之间的间隔」推出
  *
  * 纯函数，不碰系统时钟与数据库，单测直接断言。
  */
 object FreeTimeFinder {
 
-    /** 一天里允许提醒的时间窗 */
-    val DAY_START: LocalTime = LocalTime.of(8, 0)
-    val DAY_END: LocalTime = LocalTime.of(22, 0)
+    /** 一天里允许提醒的时间窗（旧常量，保留供兼容） */
+    val DAY_START: LocalTime = FreeTimeConfig.DEFAULT_DAY_START
+    val DAY_END: LocalTime = FreeTimeConfig.DEFAULT_DAY_END
 
-    /** 小于这个长度的空隙不打扰用户 */
-    const val DEFAULT_MIN_FREE_MINUTES = 20L
+    /** 小于这个长度的空隙不打扰用户（旧常量，保留供兼容） */
+    const val DEFAULT_MIN_FREE_MINUTES = FreeTimeConfig.DEFAULT_MIN_FREE_MINUTES
 
-    /** 往后找多少天还没空就放弃 */
-    const val MAX_DAYS_AHEAD = 7
+    /** 往后找多少天还没空就放弃（旧常量，保留供兼容） */
+    const val MAX_DAYS_AHEAD = FreeTimeConfig.DEFAULT_MAX_DAYS_AHEAD
 
-    /**
-     * 找出 [from] 之后最近的一个空闲时刻。
-     *
-     * @param eventsByDate 每个日期当天的全部课程事件（日期 → 事件列表）
-     * @param from 从这个时刻之后开始找
-     * @return 建议的提醒时刻；找不到返回 null
-     */
+    /** 旧签名：只按课程事件查找，参数可自定义 */
     fun findNextFreeSlot(
         eventsByDate: Map<LocalDate, List<ScheduleEvent>>,
         from: LocalDateTime,
         zone: ZoneId,
         minFreeMinutes: Long = DEFAULT_MIN_FREE_MINUTES,
         maxDaysAhead: Int = MAX_DAYS_AHEAD
+    ): LocalDateTime? = findNextFreeSlotWithBusy(
+        busyByDate = eventsByDate.mapValues { (_, list) ->
+            list.map { BusySpan(it.startTime, it.endTime) }
+        },
+        from = from,
+        zone = zone,
+        config = FreeTimeConfig.DEFAULT.copy(
+            minFreeMinutes = minFreeMinutes,
+            maxDaysAhead = maxDaysAhead
+        )
+    )
+
+    /** 新签名：按任意占用区间 + 可配置参数查找 */
+    fun findNextFreeSlotWithBusy(
+        busyByDate: Map<LocalDate, List<BusySpan>>,
+        from: LocalDateTime,
+        zone: ZoneId,
+        config: FreeTimeConfig = FreeTimeConfig.DEFAULT
     ): LocalDateTime? {
         var day = from.toLocalDate()
-        repeat(maxDaysAhead + 1) {
-            val slot = firstFreeSlotOn(day, eventsByDate[day].orEmpty(), from, zone, minFreeMinutes)
+        repeat(config.maxDaysAhead + 1) {
+            val slot = firstFreeSlotWithBusy(
+                day, busyByDate[day].orEmpty(), from, zone, config
+            )
             if (slot != null) return slot
             day = day.plusDays(1)
         }
         return null
     }
 
-    /**
-     * 某一天里第一个够长的空闲段的**起点**。
-     *
-     * @param from 只返回不早于它的时刻（同一天内多次调用时用得上）
-     */
+    /** 旧签名：某一天里第一个够长的空闲段起点，只避课程 */
     fun firstFreeSlotOn(
         date: LocalDate,
         events: List<ScheduleEvent>,
         from: LocalDateTime,
         zone: ZoneId,
         minFreeMinutes: Long = DEFAULT_MIN_FREE_MINUTES
+    ): LocalDateTime? = firstFreeSlotWithBusy(
+        date = date,
+        busy = events.map { BusySpan(it.startTime, it.endTime) },
+        from = from,
+        zone = zone,
+        config = FreeTimeConfig.DEFAULT.copy(minFreeMinutes = minFreeMinutes)
+    )
+
+    /**
+     * 某一天里第一个够长的空闲段的**起点**，同时避让所有 [busy] 占用区间。
+     *
+     * @param from 只返回不早于它的时刻（同一天内多次调用时用得上）
+     */
+    fun firstFreeSlotWithBusy(
+        date: LocalDate,
+        busy: List<BusySpan>,
+        from: LocalDateTime,
+        zone: ZoneId,
+        config: FreeTimeConfig = FreeTimeConfig.DEFAULT
     ): LocalDateTime? {
-        // 当天可提醒窗口的起点：不早于 DAY_START，也不早于 from
-        var cursor = maxOf(date.atTime(DAY_START), from)
-        val windowEnd = date.atTime(DAY_END)
+        var cursor = maxOf(date.atTime(config.dayStart), from)
+        val windowEnd = date.atTime(config.dayEnd)
         if (!cursor.isBefore(windowEnd)) return null
 
-        // 只保留与窗口有交集的课，按开始时间排序
-        val busy = events
-            .map { it.startTime to it.endTime }
-            .filter { (start, end) -> end > cursor.atZone(zone).toInstant().toEpochMilli() }
-            .sortedBy { it.first }
+        val cursorMillis = cursor.atZone(zone).toInstant().toEpochMilli()
+        val spans = busy
+            .filter { maxOf(it.start, it.end) > cursorMillis }
+            .sortedBy { it.start }
 
-        for ((startMillis, endMillis) in busy) {
+        for (span in spans) {
+            val startMillis = span.start
+            val endMillis = maxOf(span.start, span.end) // 防御脏数据里 end < start
             val start = Instant.ofEpochMilli(startMillis).atZone(zone).toLocalDateTime()
             val end = Instant.ofEpochMilli(endMillis).atZone(zone).toLocalDateTime()
 
-            // 这之前的空档够长吗？
             if (start.isAfter(cursor)) {
-                val gap = java.time.Duration.between(cursor, start).toMinutes()
-                if (gap >= minFreeMinutes) return cursor
+                val gap = Duration.between(cursor, start).toMinutes()
+                if (gap >= config.minFreeMinutes) return cursor
             }
-            // 把游标推到这节课之后
             if (end.isAfter(cursor)) cursor = end
             if (!cursor.isBefore(windowEnd)) return null
         }
 
-        // 最后一节课之后到窗口结束
-        val tail = java.time.Duration.between(cursor, windowEnd).toMinutes()
-        return if (tail >= minFreeMinutes) cursor else null
+        val tail = Duration.between(cursor, windowEnd).toMinutes()
+        return if (tail >= config.minFreeMinutes) cursor else null
     }
 }

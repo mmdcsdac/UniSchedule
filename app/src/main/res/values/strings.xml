@@ -786,4 +786,16 @@
     <string name="review_ai_reference_answer">AI 参考答案（仅供参考）</string>
     <string name="nav_review">复习</string>
     <string name="title_review">复习</string>
+
+    <string name="free_time_settings_title">空闲提醒设置</string>
+    <string name="free_time_settings_desc">决定「空闲时间提醒」在哪些时段响，避开课程、日程和已有提醒；保存后立即重排全部待办提醒。</string>
+    <string name="free_time_day_start">每天最早提醒时刻</string>
+    <string name="free_time_day_end">每天最晚提醒时刻</string>
+    <string name="free_time_min_gap">最小空闲时长（分钟，太短的课间不打扰）</string>
+    <string name="free_time_days_ahead">最多向后搜索（天）</string>
+    <string name="free_time_save">保存并重排提醒</string>
+    <string name="free_time_reset">恢复默认</string>
+    <string name="free_time_saved">已保存，待办提醒已重排</string>
+    <string name="todo_free_time_settings">调整空闲提醒规则 ›</string>
+    <string name="todo_filter_settings">空闲提醒设置</string>
 </resources>
