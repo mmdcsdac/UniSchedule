@@ -1,7 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="oval">
-    <solid android:color="#00000000" />
-    <stroke android:width="2dp" android:color="#FF333940" />
-    <size android:width="20dp" android:height="20dp" />
-</shape>
+<!-- 36dp 透明热区 + 视觉 20dp 空心圆圈。
+     用 TextView 直接承载点击，避免桌面组件在 ViewGroup 上绑定点击意图的 ROM 兼容问题。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:bottom="8dp"
+        android:left="8dp"
+        android:right="8dp"
+        android:top="8dp">
+        <shape android:shape="oval">
+            <solid android:color="#00000000" />
+            <stroke
+                android:width="2dp"
+                android:color="#FF333940" />
+            <size
+                android:width="20dp"
+                android:height="20dp" />
+        </shape>
+    </item>
+</layer-list>
