@@ -211,3 +211,18 @@
 
 **真机实际渲染验证**：覆盖安装后桌面 `uiautomator dump` + 截图核对——顶栏 41px、右上角「+」、底部遮挡条消失，2 条未完成待办「提交新版本」「aaa」全部可见；JVM **56 套件 / 558 用例 / 0 失败**。
 
+### 8.6 空闲提醒三项缺陷修复与参数可配置（2026-12-22 追加，提交 `3cd75da`）
+
+**取证**：核对 `FreeTimeFinder`（空闲时段查找器）与 `TodoReminderScheduler`（待办提醒排程器）实际代码，确认三项缺陷：
+1. `loadEvents`（加载未来课程）只读课程事件表，不读「日程」分类待办的 `startAt`（日程起始时刻）与 `dueAt`（日程结束/截止时刻）；多条空闲提醒待办各自独立计算，会算出同一个空档起点一起响。
+2. 提醒窗口 08:00–22:00、最小空档 20 分钟、向后搜索 7 天全部写死，用户改不了。
+3. `scheduledFreeAt`（已排空闲时刻）只写不读，注释说「没变就不重建闹钟」，实际每次 `reschedule`（全量重排）都先 `cancelAll`（清空全部闹钟）再全量重建。
+
+**改动**：
+- 新增 `BusySpan`（占用区间，毫秒起止）与 `FreeTimeFinder.firstFreeSlotWithBusy`（按任意占用区间扫描空档）／`findNextFreeSlotWithBusy`（按任意占用区间跨天查找）；旧签名保留，兼容既有单测。
+- 新增 `FreeTimeConfig`（空闲提醒配置：每天最早/最晚提醒时刻、最小空闲时长、最多向后搜索天数）与 `FreeTimeConfigStore`（SharedPreferences 持久化），`sanitize`（配置钳制）保证非法输入不破坏排程。
+- `TodoReminderScheduler.plan`（排程纯计算）按「日程待办 → 自定义提醒 → 空闲提醒（按待办 id 升序）」顺序分配：日程待办与自定义提醒先占住时间；每条空闲提醒分配后占据 `[fireAt, fireAt + minFreeMinutes)`，因此不会同时响，也不会落在日程或自定义提醒上；仍校验 `dueAt`（截止时间），晚于截止的空档放弃。
+- `TodoReminderScheduler.reschedule` 改为增量：只取消不再需要或时刻变化的闹钟，`scheduledFreeAt` 没变的空闲提醒保留原闹钟不重建；配置变更时传 `forceRebuild = true` 强制重排。新增 `TodoDao.getPendingSchedules`（查询未完成日程待办）与 `allIds`（查询全部待办 id，精确取消已完成/取消提醒的闹钟）。
+- 新增 `FreeTimeSettingsActivity`（空闲提醒设置页），入口在待办页筛选栏「空闲提醒设置」与待办编辑页选中「空闲时间提醒」时的「调整空闲提醒规则」链接；保存即强制重排全部待办提醒。
+
+**验证**：JVM **57 套件 / 566 用例 / 0 失败**（新增 `TodoReminderSchedulerPlanTest` 8 条，含日程避让、多条空闲提醒错开、自定义提醒避让、配置生效、截止校验、非法配置钳制）。手工验证：待办页 →「空闲提醒设置」改时段/最小空档/搜索天数并保存 → 新建两条「空闲时间提醒」待办与一条「日程」待办，确认提醒时刻互不重叠、不落在日程与课程内；再次保存待办不改配置时，系统闹钟不重建（`scheduledFreeAt` 不变）。
