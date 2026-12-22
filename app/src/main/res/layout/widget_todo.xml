@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 待办桌面组件：深色卡片 + 右侧未完成总数 + 底部「+」快速添加 -->
+<!-- 待办桌面组件：贴近 vivo 原子待办卡——紧凑单行顶栏 + 列表占满 + 右上角轻量「+」，
+     不再用底部整条横条遮挡待办列表。 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -7,44 +8,57 @@
     android:orientation="vertical">
 
     <LinearLayout
-        android:id="@+id/widgetTodoHeader"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="10dp"
-        android:paddingTop="2dp"
-        android:paddingEnd="10dp"
-        android:paddingBottom="6dp">
+        android:paddingStart="2dp"
+        android:paddingEnd="0dp">
 
         <LinearLayout
+            android:id="@+id/widgetTodoHeader"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:orientation="vertical">
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingTop="2dp"
+            android:paddingBottom="2dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/widget_todo_title"
                 android:textColor="#FFFFFFFF"
-                android:textSize="15sp"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvWidgetTodoCount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:textColor="#FFB8C0CC"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvWidgetTodoDate"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="#B8C0CC"
-                android:textSize="11sp" />
+                android:layout_marginStart="6dp"
+                android:textColor="#8099A3B0"
+                android:textSize="10sp" />
         </LinearLayout>
 
         <TextView
-            android:id="@+id/tvWidgetTodoCount"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:id="@+id/widgetTodoAdd"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:gravity="center"
+            android:text="+"
             android:textColor="#FFFFFFFF"
-            android:textSize="30sp"
+            android:textSize="20sp"
             android:textStyle="bold" />
     </LinearLayout>
 
@@ -54,9 +68,10 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:divider="@null"
-        android:dividerHeight="4dp"
+        android:dividerHeight="2dp"
         android:scrollbars="none" />
 
+    <!-- 默认隐藏，避免初始布局里和 ListView 各占一半高度；setEmptyView 会在空列表时显示它 -->
     <TextView
         android:id="@+id/tvWidgetTodoEmpty"
         android:layout_width="match_parent"
@@ -65,34 +80,6 @@
         android:gravity="center"
         android:text="@string/widget_todo_empty"
         android:textColor="#B8C0CC"
-        android:textSize="13sp" />
-
-    <LinearLayout
-        android:id="@+id/widgetTodoAdd"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@drawable/widget_todo_row_cool"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="14dp"
-        android:paddingTop="8dp"
-        android:paddingEnd="14dp"
-        android:paddingBottom="8dp">
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/widget_todo_add_hint"
-            android:textColor="#4A525C"
-            android:textSize="13sp" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="+"
-            android:textColor="#FF1E2229"
-            android:textSize="24sp"
-            android:textStyle="bold" />
-    </LinearLayout>
+        android:textSize="12sp"
+        android:visibility="gone" />
 </LinearLayout>

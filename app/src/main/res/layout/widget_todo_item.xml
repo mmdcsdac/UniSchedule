@@ -1,22 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 待办组件单行：左侧 36dp 圆圈 TextView 独立热区一键完成，右侧标题/时间点击打开待办页。
+<!-- 待办组件单行：紧凑 28dp 圆圈 TextView 独立热区，右侧标题/时间点击打开待办页。
      所有 setOnClickFillInIntent 只绑定在 TextView 上，兼容 vivo 等 ROM 的 RemoteViews 渲染。 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widgetTodoRow"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:background="@drawable/widget_todo_row_cool"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingStart="6dp"
-    android:paddingTop="6dp"
-    android:paddingEnd="10dp"
-    android:paddingBottom="6dp">
+    android:paddingStart="4dp"
+    android:paddingTop="2dp"
+    android:paddingEnd="8dp"
+    android:paddingBottom="2dp">
 
     <TextView
         android:id="@+id/widgetTodoCheck"
-        android:layout_width="36dp"
-        android:layout_height="36dp"
-        android:layout_marginEnd="4dp"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_marginEnd="2dp"
         android:background="@drawable/widget_todo_check"
         android:contentDescription="@string/widget_todo_done" />
 
@@ -33,7 +34,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:textColor="#FF1E2229"
-            android:textSize="14sp" />
+            android:textSize="12sp" />
 
         <TextView
             android:id="@+id/tvWidgetTodoDue"
@@ -42,6 +43,6 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:textColor="#FF5D6672"
-            android:textSize="11sp" />
+            android:textSize="10sp" />
     </LinearLayout>
 </LinearLayout>

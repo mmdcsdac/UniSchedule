@@ -133,21 +133,15 @@ class TodoWidget : AppWidgetProvider() {
         override fun getViewAt(position: Int): RemoteViews {
             val todo = rows.getOrNull(position)
             val views = RemoteViews(context.packageName, R.layout.widget_todo_item)
-            try {
-                views.setInt(
-                    R.id.widgetTodoRow, "setBackgroundResource",
-                    if (position % 2 == 0) R.drawable.widget_todo_row_warm
-                    else R.drawable.widget_todo_row_cool
-                )
-            } catch (t: Throwable) {
-                android.util.Log.w("TodoWidget", "设置行背景失败，使用默认背景", t)
-            }
             views.setTextViewText(R.id.tvWidgetTodoTitle, todo?.title.orEmpty())
-            views.setTextViewText(
+            val timeText = if (todo == null) "" else WidgetPresentation.todoTimeText(
+                todo.category, todo.startAt, todo.dueAt, System.currentTimeMillis()
+            )
+            views.setTextViewText(R.id.tvWidgetTodoDue, timeText)
+            // 没有截止/起止时间时收起副行，把高度让给更多待办
+            views.setViewVisibility(
                 R.id.tvWidgetTodoDue,
-                if (todo == null) "" else WidgetPresentation.todoTimeText(
-                    todo.category, todo.startAt, todo.dueAt, System.currentTimeMillis()
-                )
+                if (timeText.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE
             )
             // 所有点击意图只绑定在 TextView 上：圆圈完成，标题/时间打开待办页
             views.setOnClickFillInIntent(

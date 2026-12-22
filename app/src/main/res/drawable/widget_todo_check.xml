@@ -1,20 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 36dp 透明热区 + 视觉 20dp 空心圆圈。
-     用 TextView 直接承载点击，避免桌面组件在 ViewGroup 上绑定点击意图的 ROM 兼容问题。 -->
+<!-- 28dp 点击热区 + 视觉 18dp 空心圆圈，兼顾可点性与行高紧凑 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item
-        android:bottom="8dp"
-        android:left="8dp"
-        android:right="8dp"
-        android:top="8dp">
+        android:bottom="5dp"
+        android:left="5dp"
+        android:right="5dp"
+        android:top="5dp">
         <shape android:shape="oval">
             <solid android:color="#00000000" />
             <stroke
                 android:width="2dp"
                 android:color="#FF333940" />
             <size
-                android:width="20dp"
-                android:height="20dp" />
+                android:width="18dp"
+                android:height="18dp" />
         </shape>
     </item>
 </layer-list>
