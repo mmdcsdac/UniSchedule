@@ -132,3 +132,82 @@
 1. 待办组件：桌面长按添加「待办」，点底部「+」输入一条并回车，确认浮层自动关闭、条目和右上角数字同步；点圆圈确认该条完成且数字减一。
 2. 华科网页导入：导入页底部点「华科网页导入（不用抓包）」→ 在网页里登录 HUB → 进课表页选任意一天点一次「查询」→ 底部按钮变为可用 → 点「抓取整学期课表」→ 自动进入导入向导列映射页。
 
+---
+
+## 7. 华科 HUB 网页课表第二套配置（2026-12-22 追加）
+
+### 7.1 问题取证
+
+用户在真机 HUB「总课表」页点「抓取整学期课表」毫无反应。取证结论：
+
+- 网页端当前是**按周次 × 星期排列的网格总课表**，每格只显示「节次 / 课程名称 / 上课教室」，不发旧版带日期参数的日课表请求，因此靠 WebView 钩住 XHR（异步网络请求）拿地址的旧链路始终捕获不到，按钮一直禁用。
+- 用户平时导入的 Excel（`26秋季课表--2024级麻醉学202401班.xlsx`）是 **22 列扁平明细表**：周次、日期、星期、节次、起始时间、课程代码、课程名称、课程类别、授课方式、**教学内容**、学时、任课老师、职称、上课地点、合班、分组名称、分组数、语种、开课院系、课堂名称、人数、备注。
+- 从 `hubs.hust.edu.cn/basicInformation/scheduleInformation/index` 页面源码取证到真实接口：
+  - `GET /schedule/getCurrentXq` → 当前学期号（`XQH`，学期号）、学期名（`XQMC`）、起止日期（`QSRQ` / `JSRQ`）
+  - `GET /schedule/getXqhList` → 学期列表
+  - `GET /schedule/selectZzc?XQH=...` → 周次范围（`ZCFW`，每周起止日期）
+  - `GET /schedule/getStudentScheduleByDate?DATE=yyyy-MM-dd` → 日课表 JSON 数组，含 `KCMC`（课程名称）、`JC`（节次）、`KSSJ`/`JSSJ`（起止时间）、`JGXM`（任课老师）、`JSMC`（教室）、`KCBH`（课程代码）、`KTMC`（课堂名称）、`KTRS`（人数）、`QZZC`（起止周）、`QSJC`/`JSJC`（起止节次）等。
+- **关键边界**：网页端 JSON 没有「教学内容」（每节课具体讲什么），也没有课程类别、授课方式、职称、合班、分组名称/分组数、语种、开课院系。Excel 中的「教学内容」在网页端确实不存在，不能凭空编造。
+
+### 7.2 改动
+
+| 文件 | 作用 |
+| --- | --- |
+| `HubWebApiConfig.kt`（新增） | 第二套配置：独立持久化 HUB 服务地址与各接口路径、指定学期号（`termOverride`，指定学期号）；默认 `HUST_HUB` 为实测值。「接口配置」页可改，学校改版不用发版 |
+| `HubWebApiFetcher.kt`（新增） | 解析当前学期、按学期起止日期逐日调用 JSON 日课表接口，转成与 Excel 完全一致的 22 列；本次课学时（`hours`）由起止节次推算，不用总学时（`KCZXS`） |
+| `HubWebApiConfigActivity.kt` + 布局（新增） | 第二套配置编辑页，含「恢复华科默认」 |
+| `HustWebImportActivity.kt`（改写） | 登录后按钮自动启用，直接带 `hubs.hust.edu.cn` 会话 Cookie 抓取整学期，不再要求点查询或抓包；抓取完成弹窗再次提醒教学内容缺失 |
+| `activity_hust_web_import.xml` + `strings.xml` | 顶部常驻提醒条，明确说明网页端没有「教学内容」 |
+| `HubWebApiFetcherTest.kt`（新增） | 6 条单测，用真实取证 JSON 覆盖学期解析、22 列映射、教学内容为空、登录失效报错、整学期抓取与 CSV 解析全链路 |
+
+### 7.3 验证结果
+
+- JVM 单元测试：**55 套件 / 552 用例，0 失败**（新增 6 条）。
+- debug APK 已编译并覆盖安装到真机（vivo V2408A）。
+- 待用户手工确认：进入「华科网页导入」→ 顶部可见信息边界提醒 → 登录 HUB 后底部按钮自动可用 → 点「抓取整学期课表」→ 完成弹窗 → 导入向导列映射页 → 课表显示课程但「教学内容」为空。
+
+---
+
+## 8. 待办组件修复、完整新建表单与日程课表联动（2026-12-22 追加，提交 `0478df1`）
+
+### 8.1 回答「现有课表能否同时显示两件事」
+
+**能。** `BlockLayout`（一周事件摆放算法）本来就用贪心列分配处理重叠：不同课程在同一天、同一节次区间会分到不同列，列宽按重叠块数平分；同名课程合并成一块并加「×N」角标；点击该槽位会把该时段上的全部事件一起回调。所以日程与课程撞在同一节课，直接并排画出来，不用另起渲染。
+
+### 8.2 四项改动
+
+| 需求 | 实现 |
+| --- | --- |
+| 组件左侧圆圈点不动 | 原布局里圆圈与父行都绑定了 `setOnClickFillInIntent`（给列表项补点击意图），部分 ROM 上父行抢走点击。改为圆圈区（36dp 热区）与文字区各自独立绑定，父行不再绑定；完成后同步重排提醒并刷新组件 |
+| 快速添加功能缩水、从外面进要直接回桌面 | 删除极简浮层 `QuickAddTodoActivity`，组件「+」与 App 内「+」统一打开 `TodoEditorActivity`（完整新建待办页：标题、分类、起止/截止时间、提醒方式）；组件入口带 `FLAG_ACTIVITY_NEW_TASK`（独立任务栈标记），保存或取消 `finish()` 后直接回桌面 |
+| 待办分类加「日程」与起止时间 | `TodoCategory` 加 `SCHEDULE`（"日程"）；`Todo` 加 `startAt`（日程起始时刻）+ `MIGRATION_8_9`（数据库 8→9，纯 ADD COLUMN，老数据不动）；选「日程」显示开始/结束时间，选其它分类显示截止时间与快捷按钮 |
+| 日程上课表、截止线划一段 | `TodoTimetableOverlay`（纯 Kotlin 叠加层）在渲染时读取待办 Flow：日程转临时 `ScheduleEvent` 参与 `BlockLayout` 并排布局；只设截止时间的待办产出 `DeadlineMarker`，`TimetableGridView` 在对应日期时刻画红色虚线 +「HH:mm 截止」标签。均不写 `schedule_event` 表，勾选完成后自动消失 |
+
+### 8.3 验证与待确认
+
+- JVM 单元测试：**56 套件 / 558 用例，0 失败**（新增 `TodoTimetableOverlayTest` 6 条，含「课程与日程同一时段并排显示」断言）。
+- 真机覆盖安装成功，数据库已从 v8 迁移到 v9（`todo.start_at` 列已存在，老待办保留）。
+- 待用户手工确认：① 组件点圆圈划掉待办；② 组件点「+」进完整表单、保存后直接回桌面；③ 新建「日程」设起止时间，课表出现同色块（与同时段课程并排）；④ 新建普通待办只设截止时间，课表对应时刻出现红色虚线；⑤ 在待办页勾选完成后，课表上的块/线消失。
+
+### 8.4 待办组件「无法添加小部件」修复（2026-12-22 追加）
+
+**取证**：真机 `dumpsys appwidget` 显示 `TodoWidget` provider 已正常注册（id=865），桌面宿主上已有实例（id=28）且 `views` 非空，说明 `AppWidgetProvider` 与 `AppWidgetManager` 侧没有崩溃。问题落在桌面渲染列表项这一步。
+
+**根因定位**：提交 `0478df1` 为扩大圆圈热区，把 `setOnClickFillInIntent`（列表项点击意图填充）从 `TextView` 改绑到 `FrameLayout`／`LinearLayout` 等 ViewGroup。标准桌面组件的 `RemoteViews` 在部分 ROM（含 vivo OriginOS）上对 ViewGroup 绑定 fillInIntent 兼容性差，会导致组件渲染失败并显示「无法添加小部件」。
+
+**修复**：
+- `widget_todo_item.xml`：圆圈改为 36dp `TextView`，背景用 `layer-list` 实现视觉 20dp 空心圆圈，保持 36dp 点击热区；右侧标题与时间各自为点击目标；不再对任何 ViewGroup 绑定点击。
+- `TodoWidget.kt`：所有 `setOnClickFillInIntent` 只指向 `TextView`；`buildViews`（组件视图构建）里的未完成数查询、`onDataSetChanged`（列表数据刷新）、`getViewAt`（单行渲染）全部加异常兜底，数据库繁忙或迁移中时降级显示，绝不向 launcher 抛异常。
+- 验证：JVM **56 套件 / 558 用例 / 0 失败**，debug APK 重新打包。真机重连后已覆盖安装，安装与组件刷新全程无 `AppWidgetHostView` / `AndroidRuntime` 异常，`dumpsys appwidget` 显示待办组件实例 `views` 已由系统用新版重建。
+
+### 8.5 待办组件对齐 vivo 原子待办卡紧凑布局（2026-12-22 追加，提交 `f676378`）
+
+**取证**：桌面 `uiautomator dump` 实测旧版待办组件——顶栏标题与日期占两行（约 89px）、未完成数为 30sp 大数字、单行圆圈热区 36dp、底部「+ 快速添加待办…」整条横条约 75px，导致列表区只剩约 166px，2 条待办只露出 1 条。
+
+**改动**（视觉与交互贴近 vivo 原子待办卡，仍用标准 AppWidget，不依赖厂商原子组件 SDK）：
+- `widget_todo.xml`：顶栏压成一行「待办 + 未完成数 + 日期」，字号 13sp／10sp；删除底部整条横条，把轻量「+」（32dp）移到右上角，与标题区各自独立点击；`tvWidgetTodoEmpty` 默认 `visibility="gone"`，避免与 `ListView` 各占一半高度。
+- `widget_todo_item.xml` + `widget_todo_check.xml`：圆圈热区 36dp→28dp、视觉 20dp→18dp；字号 14sp→12sp、11sp→10sp；行背景固定为浅灰圆角，去掉 `setInt`（设置背景资源）动态调用；无截止时间时收起副行。
+- `widget_todo_bg.xml`：内边距 8dp→4dp，圆角 20dp→16dp。
+
+**真机实际渲染验证**：覆盖安装后桌面 `uiautomator dump` + 截图核对——顶栏 41px、右上角「+」、底部遮挡条消失，2 条未完成待办「提交新版本」「aaa」全部可见；JVM **56 套件 / 558 用例 / 0 失败**。
+
