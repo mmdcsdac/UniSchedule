@@ -352,6 +352,14 @@
             android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.UniSchedule" />
 
+        <activity
+            android:name=".ui.network.HustWebImportActivity"
+            android:exported="false"
+            android:label="@string/hust_web_title"
+            android:parentActivityName=".ui.MainActivity"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.UniSchedule" />
+
         <!-- 外观与配色 -->
         <activity
             android:name=".ui.theme.ThemeSettingsActivity"
@@ -389,6 +397,17 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/today_classes_widget_info" />
         </receiver>
+
+        <!-- 待办桌面小组件「+」快速添加面板 -->
+        <activity
+            android:name=".widget.QuickAddTodoActivity"
+            android:exported="false"
+            android:theme="@style/Theme.UniSchedule.QuickAdd" />
+
+        <!-- 待办组件条目点击分发（圆圈完成 / 打开待办页） -->
+        <receiver
+            android:name=".widget.TodoWidgetActionReceiver"
+            android:exported="false" />
 
         <!-- 待办桌面小组件 -->
         <receiver

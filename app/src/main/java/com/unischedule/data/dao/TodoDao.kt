@@ -62,6 +62,10 @@ interface TodoDao {
     @Query("SELECT COUNT(*) FROM todo WHERE done = 0")
     fun observePendingCount(): Flow<Int>
 
+    /** 待办组件一次性读取未完成总数（AppWidgetProvider 更新时用） */
+    @Query("SELECT COUNT(*) FROM todo WHERE done = 0")
+    suspend fun pendingCountSync(): Int
+
     @Query("DELETE FROM todo")
     suspend fun deleteAll()
 }

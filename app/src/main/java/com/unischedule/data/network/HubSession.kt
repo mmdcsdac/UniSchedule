@@ -34,7 +34,7 @@ class HubException(message: String, cause: Throwable? = null) : Exception(messag
  * 全程用 HttpURLConnection + CookieManager，不引 OkHttp —— 请求数很少，
  * 平台自带的能力够用，也少一个依赖。
  */
-class HubSession {
+class HubSession(private val cookieHeader: String? = null) {
 
     init {
         // 每次新建会话都换一个独立的 CookieManager，避免串号
@@ -107,6 +107,11 @@ class HubSession {
             setRequestProperty("Referer", url)
             setRequestProperty("Accept-Language", "zh-CN,zh;q=0.9")
             setRequestProperty("Accept-Encoding", "identity") // 不请求压缩，省去解压
+            // 网页登录（WebView）拿到的会话 cookie 直接注入，
+            // 省去在原生侧复刻 RSA 加密 + 验证码登录
+            if (!cookieHeader.isNullOrBlank()) {
+                setRequestProperty("Cookie", cookieHeader)
+            }
         }
 
     private fun readResponse(connection: HttpURLConnection): String {

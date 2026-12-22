@@ -240,8 +240,14 @@
     <string name="widget_today_desc">在桌面显示今天的课程安排</string>
     <string name="widget_today_empty">今天没有课</string>
     <string name="widget_todo_title">待办</string>
-    <string name="widget_todo_desc">在桌面显示最近 5 条未完成待办</string>
-    <string name="widget_todo_empty">暂无待办</string>
+    <string name="widget_todo_desc">在桌面快速添加待办、点圆圈一键完成</string>
+    <string name="widget_todo_empty">暂无待办，点下方 + 快速添加</string>
+    <string name="widget_todo_add_hint">快速添加待办…</string>
+    <string name="widget_todo_done">标记完成</string>
+    <string name="widget_todo_quick_add">快速添加待办</string>
+    <string name="widget_todo_quick_hint">要做什么？回车保存</string>
+    <string name="widget_todo_quick_save">添加</string>
+    <string name="widget_todo_quick_empty">先写点内容</string>
     <string name="widget_review_title">刷题</string>
     <string name="widget_review_desc">在桌面显示到期题数并一键开始刷题</string>
     <string name="widget_review_start">开始刷题</string>
@@ -297,8 +303,20 @@
 
     <!-- ==================== 线上导入（教务系统） ==================== -->
     <string name="title_network_import">从教务系统导入</string>
-    <string name="net_entry_title">在线抓取课表（高级）</string>
-    <string name="net_entry_desc">需先在电脑浏览器抓一次接口地址；日常建议直接用上面的表格导入</string>
+    <string name="net_entry_title">华科网页导入（不用抓包）</string>
+    <string name="net_entry_desc">在应用内网页登录 HUB，点一次「查询」即可自动抓取整学期课表</string>
+
+    <string name="hust_web_title">华科课表网页导入</string>
+    <string name="hust_web_hint">在下方网页登录 HUB（支持账号密码 / 验证码 / 企业微信扫码），进入课表后选任意一天点一次「查询」。App 会自动记住接口并抓取整学期，无需 F12 抓包。</string>
+    <string name="hust_web_status_wait">等待登录并在课表页点一次「查询」…</string>
+    <string name="hust_web_status_ready">已自动捕获课表接口，点下方按钮抓取整学期</string>
+    <string name="hust_web_status_fetching">正在逐日抓取课表…</string>
+    <string name="hust_web_status_progress">正在抓取 %1$d / %2$d 天</string>
+    <string name="hust_web_fetch">抓取整学期课表</string>
+    <string name="hust_web_advanced">手动配置</string>
+    <string name="hust_web_no_cookie">没拿到登录会话，请在网页里重新登录后再试</string>
+    <string name="hust_web_failed">网页抓取失败</string>
+    <string name="hust_web_failed_title">抓取失败</string>
     <string name="net_intro">登录学校教务系统后自动抓取课表，抓到的数据仍会先让你核对列的含义、预览结果，确认后才写入课表。</string>
     <string name="net_username_hint">学号</string>
     <string name="net_password_hint">密码</string>

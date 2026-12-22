@@ -72,12 +72,12 @@ class PickFileFragment : Fragment() {
         binding.tvScheduleExample.text = TimetableTemplate.preview
         binding.btnCopySchedule.setOnClickListener { copyScheduleTemplate() }
         binding.btnShareSchedule.setOnClickListener { shareScheduleTemplate() }
-        // 在线导入：走同一条预览→映射→入库管线，只是数据源换成了教务系统
+        // 华科专属网页导入：应用内网页登录 + 自动捕获课表接口，免去抓包
         binding.cardNetwork.setOnClickListener {
             startActivity(
                 android.content.Intent(
                     requireContext(),
-                    com.unischedule.ui.network.NetworkImportActivity::class.java
+                    com.unischedule.ui.network.HustWebImportActivity::class.java
                 )
             )
         }

@@ -1,10 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 待办组件单行：左侧圆圈一键完成，右侧标题与截止提示 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widgetTodoRow"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:padding="10dp">
+    android:paddingStart="10dp"
+    android:paddingTop="9dp"
+    android:paddingEnd="10dp"
+    android:paddingBottom="9dp">
+
+    <TextView
+        android:id="@+id/ivWidgetTodoCheck"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:layout_marginEnd="10dp"
+        android:background="@drawable/widget_todo_check"
+        android:contentDescription="@string/widget_todo_done" />
 
     <LinearLayout
         android:layout_width="0dp"
@@ -18,26 +31,16 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="#000000"
-            android:textSize="14sp"
-            android:textStyle="bold" />
+            android:textColor="#FF1E2229"
+            android:textSize="14sp" />
 
         <TextView
-            android:id="@+id/tvWidgetTodoCategory"
+            android:id="@+id/tvWidgetTodoDue"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="#66000000"
-            android:textSize="12sp" />
+            android:textColor="#FF5D6672"
+            android:textSize="11sp" />
     </LinearLayout>
-
-    <TextView
-        android:id="@+id/tvWidgetTodoDue"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:gravity="end"
-        android:maxLines="1"
-        android:textColor="#66000000"
-        android:textSize="12sp" />
 </LinearLayout>

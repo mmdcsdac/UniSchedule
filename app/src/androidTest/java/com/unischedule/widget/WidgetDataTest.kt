@@ -73,6 +73,28 @@ class WidgetDataTest {
     }
 
     @Test
+    fun `待办组件未完成总数随快速添加和圆圈完成变化`() = runTest {
+        val dao = db.todoDao()
+        assertEquals(0, dao.pendingCountSync())
+        val id = dao.insert(Todo(title = "快速加的一条", category = "作业"))
+        assertEquals(1, dao.pendingCountSync())
+        dao.setDone(id, true, System.currentTimeMillis())
+        assertEquals(0, dao.pendingCountSync())
+    }
+
+    @Test
+    fun `快速添加面板与条目点击分发器已在清单注册`() {
+        val pkgInfo = ctx.packageManager.getPackageInfo(ctx.packageName, PackageManager.GET_ACTIVITIES)
+        val activities = pkgInfo.activities?.map { it.name }?.toSet().orEmpty()
+        assertTrue(activities.contains("com.unischedule.widget.QuickAddTodoActivity"))
+        assertTrue(activities.contains("com.unischedule.ui.network.HustWebImportActivity"))
+        val allReceivers = ctx.packageManager.getPackageInfo(
+            ctx.packageName, PackageManager.GET_RECEIVERS
+        ).receivers?.map { it.name }?.toSet().orEmpty()
+        assertTrue(allReceivers.contains("com.unischedule.widget.TodoWidgetActionReceiver"))
+    }
+
+    @Test
     fun `刷题组件到期题数与今日作答次数口径正确`() = runTest {
         val sql = db.openHelper.writableDatabase
         sql.execSQL(
