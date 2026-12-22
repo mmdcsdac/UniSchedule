@@ -405,11 +405,12 @@
                 android:resource="@xml/today_classes_widget_info" />
         </receiver>
 
-        <!-- 待办桌面小组件「+」快速添加面板 -->
+        <!-- 新建 / 编辑待办（待办组件「+」与 App 内「+」共用同一完整表单） -->
         <activity
-            android:name=".widget.QuickAddTodoActivity"
+            android:name=".widget.TodoEditorActivity"
             android:exported="false"
-            android:theme="@style/Theme.UniSchedule.QuickAdd" />
+            android:label="@string/todo_add_title"
+            android:windowSoftInputMode="adjustResize" />
 
         <!-- 待办组件条目点击分发（圆圈完成 / 打开待办页） -->
         <receiver

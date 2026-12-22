@@ -23,7 +23,7 @@ import java.time.format.DateTimeFormatter
  * 在 vivo / 华为 / 小米 / OPPO 等 ROM 上都能添加；不依赖厂商私有原子组件 SDK。
  *
  * 交互贴近常见待办卡：顶部右侧显示未完成总数、每行左侧圆圈一键完成、
- * 底部「+」直接打开 [QuickAddTodoActivity] 快速输入，不用进 App。
+ * 底部「+」直接打开完整新建待办页（[TodoEditorActivity]），保存后直接回桌面。
  */
 class TodoWidget : AppWidgetProvider() {
 
@@ -68,7 +68,9 @@ class TodoWidget : AppWidgetProvider() {
     private fun quickAdd(context: Context, widgetId: Int): PendingIntent =
         PendingIntent.getActivity(
             context, widgetId + 10_000,
-            Intent(context, QuickAddTodoActivity::class.java),
+            Intent(context, TodoEditorActivity::class.java)
+                .putExtra(TodoEditorActivity.EXTRA_FROM_WIDGET, true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
@@ -125,19 +127,22 @@ class TodoWidget : AppWidgetProvider() {
             views.setTextViewText(R.id.tvWidgetTodoTitle, todo.title)
             views.setTextViewText(
                 R.id.tvWidgetTodoDue,
-                WidgetPresentation.todoDueText(todo.dueAt, System.currentTimeMillis())
+                WidgetPresentation.todoTimeText(
+                    todo.category, todo.startAt, todo.dueAt, System.currentTimeMillis()
+                )
             )
+            // 圆圈与文字各自独立绑定，不共用父行点击，避免点击被父容器吞掉
             views.setOnClickFillInIntent(
-                R.id.widgetTodoRow,
-                Intent().putExtra(TodoWidgetActionReceiver.EXTRA_ACTION,
-                    TodoWidgetActionReceiver.ACTION_OPEN)
-            )
-            views.setOnClickFillInIntent(
-                R.id.ivWidgetTodoCheck,
+                R.id.widgetTodoCheck,
                 Intent()
                     .putExtra(TodoWidgetActionReceiver.EXTRA_ACTION,
                         TodoWidgetActionReceiver.ACTION_COMPLETE)
                     .putExtra(TodoWidgetActionReceiver.EXTRA_TODO_ID, todo.id)
+            )
+            views.setOnClickFillInIntent(
+                R.id.widgetTodoText,
+                Intent().putExtra(TodoWidgetActionReceiver.EXTRA_ACTION,
+                    TodoWidgetActionReceiver.ACTION_OPEN)
             )
             return views
         }

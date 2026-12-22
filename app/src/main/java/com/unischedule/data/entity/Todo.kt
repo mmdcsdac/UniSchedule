@@ -34,7 +34,11 @@ data class Todo(
     @ColumnInfo(name = "category")
     val category: String = TodoCategory.HOMEWORK,
 
-    /** 截止时刻（epoch millis）。null = 没有截止时间 */
+    /** 日程起始时刻（epoch millis）。只有「日程」分类才有值；在课表上画成时间段 */
+    @ColumnInfo(name = "start_at")
+    val startAt: Long? = null,
+
+    /** 截止时刻（epoch millis）。日程分类时表示结束时刻；其它分类表示截止时间，在课表上画截止线 */
     @ColumnInfo(name = "due_at")
     val dueAt: Long? = null,
 
@@ -68,9 +72,11 @@ object TodoCategory {
     const val HOMEWORK = "作业"
     const val EXAM = "考试"
     const val READING = "阅读"
+    /** 日程：有起止时间，直接显示在课表上 */
+    const val SCHEDULE = "日程"
     const val OTHER = "其它"
 
-    val ALL = listOf(HOMEWORK, EXAM, READING, OTHER)
+    val ALL = listOf(HOMEWORK, EXAM, READING, SCHEDULE, OTHER)
 }
 
 /** 待办的提醒方式 */

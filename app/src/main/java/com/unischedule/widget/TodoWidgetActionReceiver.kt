@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import com.unischedule.UniScheduleApp
+import com.unischedule.data.todo.TodoReminderScheduler
 
 /**
  * 待办组件条目点击的分发器。
@@ -29,6 +30,7 @@ class TodoWidgetActionReceiver : BroadcastReceiver() {
                             val todo = dao.getById(id)
                             if (todo != null && !todo.done) {
                                 dao.setDone(id, true, System.currentTimeMillis())
+                                TodoReminderScheduler.reschedule(context.applicationContext)
                                 TodoWidget.refreshAll(context)
                             }
                         }

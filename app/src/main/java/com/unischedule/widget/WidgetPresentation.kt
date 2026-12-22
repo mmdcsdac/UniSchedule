@@ -1,5 +1,6 @@
 package com.unischedule.widget
 
+import com.unischedule.data.entity.TodoCategory
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -28,6 +29,35 @@ object WidgetPresentation {
             -1L -> "昨天 ${due.format(timeFmt)}"
             else -> due.format(monthDayFmt) + " " + due.format(timeFmt)
         }
+    }
+
+    /**
+     * 待办组件的时间文案。
+     *
+     * 「日程」有起止时间，显示「今天 19:00-20:00」；
+     * 其它分类只有截止时间，沿用 [todoDueText]，课表上则画截止线。
+     */
+    fun todoTimeText(
+        category: String,
+        startAt: Long?,
+        dueAt: Long?,
+        nowMillis: Long,
+        zone: ZoneId = ZoneId.systemDefault()
+    ): String {
+        if (category == TodoCategory.SCHEDULE && startAt != null && dueAt != null) {
+            val now = Instant.ofEpochMilli(nowMillis).atZone(zone)
+            val start = Instant.ofEpochMilli(startAt).atZone(zone)
+            val end = Instant.ofEpochMilli(dueAt).atZone(zone)
+            val days = java.time.temporal.ChronoUnit.DAYS.between(now.toLocalDate(), start.toLocalDate())
+            val day = when (days) {
+                0L -> "今天"
+                1L -> "明天"
+                -1L -> "昨天"
+                else -> start.format(monthDayFmt)
+            }
+            return "$day ${start.format(timeFmt)}-${end.format(timeFmt)}"
+        }
+        return todoDueText(dueAt, nowMillis, zone)
     }
 
     /** 刷题组件主数字：到期题数 */

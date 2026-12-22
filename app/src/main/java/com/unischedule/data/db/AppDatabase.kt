@@ -50,7 +50,7 @@ import com.unischedule.data.entity.Todo
         ReviewExternalId::class,
         ReviewPackRevision::class
     ],
-    version = 8,
+    version = 9,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -93,7 +93,8 @@ abstract class AppDatabase : RoomDatabase() {
                 // 每个版本升级都必须写真正的 Migration
                 .addMigrations(
                     MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4,
-                    MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8
+                    MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8,
+                    MIGRATION_8_9
                 )
                 .build()
 
@@ -457,6 +458,18 @@ abstract class AppDatabase : RoomDatabase() {
                     "CREATE UNIQUE INDEX IF NOT EXISTS `index_review_question_fingerprint` " +
                         "ON `review_question` (`fingerprint`)"
                 )
+            }
+        }
+
+        /**
+         * v8 → v9：待办加「日程起始时刻」（startAt）。
+         *
+         * 纯增量：只给 todo 加一个可空 INTEGER 列，老待办保持不变。
+         * 非日程分类的待办 startAt 为 null，仍按截止时间在课表上画截止线。
+         */
+        internal val MIGRATION_8_9 = object : androidx.room.migration.Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `todo` ADD COLUMN `start_at` INTEGER")
             }
         }
 

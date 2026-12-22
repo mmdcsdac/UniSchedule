@@ -4,6 +4,8 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.PathEffect
+import android.graphics.DashPathEffect
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.text.TextUtils
@@ -35,6 +37,13 @@ class TimetableGridView @JvmOverloads constructor(
 
     private var blocks: List<BlockLayout.PlacedBlock> = emptyList()
     private var periodCount: Int = BlockLayout.MAX_PERIOD
+    /** 只设了截止时间的待办：在对应日期时刻画一条虚线 */
+    private var deadlineMarkers: List<TodoTimetableOverlay.DeadlineMarker> = emptyList()
+
+    fun setDeadlineMarkers(markers: List<TodoTimetableOverlay.DeadlineMarker>) {
+        deadlineMarkers = markers
+        invalidate()
+    }
 
     init {
         // 必须可点击：不可点击的 View 对 ACTION_DOWN 返回 false，
@@ -90,6 +99,20 @@ class TimetableGridView @JvmOverloads constructor(
         style = Paint.Style.STROKE
         strokeWidth = 1.5f * density
         color = resolveColor(com.google.android.material.R.attr.colorError)
+    }
+    private val paintDeadline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFFE5484D.toInt()
+        style = Paint.Style.STROKE
+        strokeWidth = 2f * density
+        pathEffect = DashPathEffect(floatArrayOf(6f * density, 4f * density), 0f)
+    }
+    private val paintDeadlineBg = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xEAE5484D.toInt()
+    }
+    private val paintDeadlineText = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        textSize = 9f * scaledDensity
+        typeface = Typeface.DEFAULT_BOLD
     }
     private val paintEmptyHint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant)
@@ -178,9 +201,41 @@ class TimetableGridView @JvmOverloads constructor(
                 metrics.headerHeight + metrics.rowHeight * periodCount / 2f,
                 paintEmptyHint
             )
-            return
+        } else {
+            blocks.forEach { drawBlock(canvas, it) }
         }
-        blocks.forEach { drawBlock(canvas, it) }
+        // 截止线画在课程块之上，即使本周没课也要能看见
+        drawDeadlines(canvas)
+    }
+
+    private fun drawDeadlines(canvas: Canvas) {
+        deadlineMarkers.forEach { marker ->
+            if (marker.dayIndex !in 0 until TimetableMetrics.DAY_COUNT ||
+                marker.slotIndex !in 0 until periodCount
+            ) return@forEach
+            val margin = 2f * density
+            val left = metrics.timeColWidth + marker.dayIndex * metrics.dayColWidth + margin
+            val right = metrics.timeColWidth + (marker.dayIndex + 1) * metrics.dayColWidth - margin
+            val y = metrics.headerHeight +
+                (marker.slotIndex + marker.fraction.coerceIn(0f, 1f)) * metrics.rowHeight
+            canvas.drawLine(left, y, right, y, paintDeadline)
+
+            // 右端小标签，避免文字叠在课程名上
+            val label = marker.label
+            val textW = paintDeadlineText.measureText(label)
+            val pad = 3f * density
+            val boxW = textW + pad * 2
+            val boxH = paintDeadlineText.fontMetrics.run { descent - ascent } + pad
+            val boxRight = right
+            val boxLeft = (boxRight - boxW).coerceAtLeast(left)
+            val boxTop = (y - boxH).coerceAtLeast(metrics.headerHeight)
+            canvas.drawRoundRect(
+                boxLeft, boxTop, boxRight, boxTop + boxH, 3f * density, 3f * density,
+                paintDeadlineBg
+            )
+            val baseline = boxTop + pad - paintDeadlineText.fontMetrics.ascent
+            canvas.drawText(label, boxLeft + pad, baseline, paintDeadlineText)
+        }
     }
 
     private fun drawGridLines(canvas: Canvas) {

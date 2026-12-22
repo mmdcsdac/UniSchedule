@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.unischedule.UniScheduleApp
 import com.unischedule.data.entity.ScheduleEvent
+import com.unischedule.data.entity.Todo
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -91,6 +92,10 @@ class TimetableViewModel(app: Application) : AndroidViewModel(app) {
             monday, WeekMath.weekEndExclusive(monday, zone)
         )
     }
+
+    /** 全部待办：日程转成课表块，截止时间画成截止线，完成后 Flow 自动移除 */
+    val todos: StateFlow<List<Todo>> = db.todoDao().observeAll()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /** 数据库里一条课程都没有（首次启动的空状态） */
     val isEmpty: Flow<Boolean> =

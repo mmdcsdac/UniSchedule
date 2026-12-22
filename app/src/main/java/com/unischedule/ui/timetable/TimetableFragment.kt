@@ -87,7 +87,9 @@ class TimetableFragment : Fragment() {
         // 空状态：一条课都没有时整屏换成引导文案
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.isEmpty.collect { empty ->
+                combine(viewModel.isEmpty, viewModel.todos) { noCourses, todos ->
+                    noCourses && todos.isEmpty()
+                }.collect { empty ->
                     hasNoCourses = empty
                     // 日视图开着时不抢它的显示权
                     if (binding.dayContent.visibility != View.VISIBLE) {
@@ -104,9 +106,12 @@ class TimetableFragment : Fragment() {
                 combine(
                     viewModel.events,
                     viewModel.bounds,
-                    viewModel.activePeriodTable
-                ) { ev, bounds, table -> Triple(ev, bounds, table) }
-                    .collect { (events, bounds, table) -> render(events, bounds, table) }
+                    viewModel.activePeriodTable,
+                    viewModel.todos
+                ) { ev, bounds, table, todos ->
+                    render(ev, bounds, table, todos)
+                    Unit
+                }.collect { }
             }
         }
     }
@@ -114,10 +119,17 @@ class TimetableFragment : Fragment() {
     private fun render(
         events: List<ScheduleEvent>,
         bounds: SemesterBounds?,
-        periodTable: com.unischedule.parser.PeriodTimeTable
+        periodTable: com.unischedule.parser.PeriodTimeTable,
+        todos: List<com.unischedule.data.entity.Todo>
     ) {
         val monday = viewModel.currentMonday.value
-        latestWeekEvents = events
+        val periodCount = bounds?.maxPeriodEnd ?: BlockLayout.MAX_PERIOD
+        // 日程待办转成课表事件，与课程一起并排布局；截止待办画成虚线
+        val scheduleTodos = TodoTimetableOverlay.scheduleEvents(
+            todos, monday, zone, periodTable, periodCount
+        )
+        val allEvents = events + scheduleTodos
+        latestWeekEvents = allEvents
         latestBounds = bounds
 
         // 外观（底色/底图/表头色/分割线色）统一在这里注入
@@ -143,13 +155,11 @@ class TimetableFragment : Fragment() {
         )
         binding.weekHeader.setWeek(monday, zone)
         binding.timetableGrid.setData(
-            BlockLayout.layout(
-                events,
-                bounds?.maxPeriodEnd ?: BlockLayout.MAX_PERIOD,
-                zone,
-                periodTable
-            ),
-            bounds?.maxPeriodEnd ?: BlockLayout.MAX_PERIOD
+            BlockLayout.layout(allEvents, periodCount, zone, periodTable),
+            periodCount
+        )
+        binding.timetableGrid.setDeadlineMarkers(
+            TodoTimetableOverlay.deadlineMarkers(todos, monday, zone, periodTable, periodCount)
         )
 
         // 周标签：日期范围 · 第 N 周（周次拿不到就只显示日期范围）
@@ -208,6 +218,28 @@ class TimetableFragment : Fragment() {
         // 快速连点同一块会连续触发：已有一个弹窗就不再弹
         if (openDialog?.isShowing == true) return
         val ctx = requireContext()
+
+        // 日程待办是叠加层，不写 schedule_event 表：点开只展示与跳转编辑，
+        // 不能落到课程详情的提醒/改色逻辑上去改 id=0 的假记录。
+        if (events.all { it.remark == com.unischedule.data.entity.TodoCategory.SCHEDULE }) {
+            val first = events.first()
+            val todoId = first.fingerprint.substringAfterLast('-').toLongOrNull() ?: -1L
+            val body = "${first.title}\n${fmt(first.startTime)} – ${fmt(first.endTime)}"
+            trackDialog(
+                MaterialAlertDialogBuilder(ctx)
+                    .setTitle(com.unischedule.R.string.todo_category_schedule)
+                    .setMessage(body)
+                    .setPositiveButton(com.unischedule.R.string.todo_edit_title) { _, _ ->
+                        startActivity(
+                            android.content.Intent(ctx, com.unischedule.widget.TodoEditorActivity::class.java)
+                                .putExtra(com.unischedule.widget.TodoEditorActivity.EXTRA_EDIT_ID, todoId)
+                        )
+                    }
+                    .setNegativeButton(R.string.action_confirm, null)
+                    .show()
+            )
+            return
+        }
 
         val container = android.widget.LinearLayout(ctx).apply {
             orientation = android.widget.LinearLayout.VERTICAL
