@@ -15,40 +15,49 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.unischedule.R
 import com.unischedule.data.network.HubEndpoints
 import com.unischedule.data.network.HubException
 import com.unischedule.data.network.HubRequestSniffer
 import com.unischedule.data.network.HubSession
 import com.unischedule.data.network.HubTimetableFetcher
+import com.unischedule.data.network.HubWebApiConfig
+import com.unischedule.data.network.HubWebApiFetcher
+import com.unischedule.data.network.HubWebApiSettings
 import com.unischedule.databinding.ActivityHustWebImportBinding
 import com.unischedule.ui.importwizard.ImportWizardActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.time.LocalDate
 
 /**
- * 华中科技大学 HUB 专属网页导入。
+ * 华中科技大学 HUB 专属网页导入（第二套配置：直连 JSON 接口）。
  *
- * ## 为什么用 WebView 而不是原生登录
+ * ## 为什么不再依赖抓包
  *
- * 实测 hub.hust.edu.cn 已切到统一身份认证 `/cas/login`：
- * 表单带 RSA 加密字段、动态 `lt`/`execution` token 和图形验证码，
- * 也支持企业微信扫码。原生复刻既脆弱又绕不过验证码。
+ * 用户平时导入的 Excel 是「22 列明细表」，而 HUB 网页的「总课表」是
+ * 按周 × 星期排列的网格，不发旧版日课表那条带日期的 XHR。旧实现靠
+ * WebView 钩 XHR 拿到地址，用户在总课表页点「抓取整学期课表」毫无反应。
  *
- * 让用户在应用内网页里正常登录（输密码+验证码，或扫码），
- * 再在课表页点一次「查询」：注入脚本自动捕获那条 XHR/fetch 地址，
- * 并取出 WebView 会话 Cookie，之后由原生逐日抓整学期并交给导入向导。
- * 用户全程不需要 F12 抓包，也不需要填接口地址。
+ * 现在从课表查询页源码取证到真实接口（见 [HubWebApiConfig.HUST_HUB]）：
+ * 用户在应用内网页正常登录（RSA + 验证码 / 企业微信扫码），
+ * 取出 `hubs.hust.edu.cn` 会话 Cookie，直接调用
+ * `getCurrentXq` → `selectZzc` → `getStudentScheduleByDate` 逐日取 JSON，
+ * 转成与 Excel 完全一致的 22 列 CSV 交给导入向导。
+ *
+ * ## 明确的信息边界
+ *
+ * 网页端只含排课信息，**没有「教学内容」（每节课具体讲什么）**，
+ * 也没有课程类别、授课方式、职称、语种等列。页面顶部和抓取完成后
+ * 都显式提醒，避免用户误以为导入结果与 Excel 完全等价。
  */
 class HustWebImportActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityHustWebImportBinding
     private lateinit var endpoints: HubEndpoints
-
-    private var capturedUrl: String? = null
+    private lateinit var apiConfig: HubWebApiConfig
 
     private val handOff = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -64,8 +73,8 @@ class HustWebImportActivity : AppCompatActivity() {
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
         endpoints = HubEndpoints(this)
-        capturedUrl = endpoints.dayTableUrl.takeIf { HubRequestSniffer.isCandidate(it) }
-        renderCaptured()
+        apiConfig = HubWebApiSettings(this).load()
+        renderFetchButton()
 
         CookieManager.getInstance().setAcceptCookie(true)
         binding.webView.settings.apply {
@@ -80,6 +89,10 @@ class HustWebImportActivity : AppCompatActivity() {
         binding.webView.webViewClient = object : WebViewClient() {
             override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
                 view?.evaluateJavascript(HOOK_SCRIPT, null)
+            }
+
+            override fun onPageFinished(view: WebView?, url: String?) {
+                renderFetchButton()
             }
 
             override fun shouldOverrideUrlLoading(
@@ -97,10 +110,16 @@ class HustWebImportActivity : AppCompatActivity() {
 
         binding.btnFetchAll.setOnClickListener { startFetch() }
         binding.btnAdvanced.setOnClickListener {
-            startActivity(Intent(this, NetworkImportActivity::class.java))
+            startActivity(Intent(this, HubWebApiConfigActivity::class.java))
         }
 
-        binding.webView.loadUrl(HUB_HOME)
+        binding.webView.loadUrl(HUB_SCHEDULE_PAGE)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        apiConfig = HubWebApiSettings(this).load()
+        renderFetchButton()
     }
 
     override fun onSupportNavigateUp(): Boolean {
@@ -117,59 +136,60 @@ class HustWebImportActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
+    /** 旧钩子保留：用户点「查询」时顺手记下接口，供「接口配置」页参考 */
     private inner class Bridge {
         @JavascriptInterface
         fun onRequest(url: String?) {
             if (!HubRequestSniffer.isCandidate(url)) return
             val normalized = HubRequestSniffer.toDateTemplate(url)
             runOnUiThread {
-                capturedUrl = normalized
                 endpoints.dayTableUrl = normalized
-                renderCaptured()
             }
         }
     }
 
-    private fun renderCaptured() {
-        val ready = capturedUrl != null
+    /** 只要拿到 hubs.hust.edu.cn 的登录 Cookie，按钮就可用，不再等抓包 */
+    private fun renderFetchButton() {
+        val ready = collectHubCookie().isNotBlank()
         binding.btnFetchAll.isEnabled = ready
-        binding.tvWebStatus.text = if (ready) {
-            getString(R.string.hust_web_status_ready)
-        } else {
-            getString(R.string.hust_web_status_wait)
-        }
+        binding.tvWebStatus.text = getString(
+            if (ready) R.string.hust_web_status_ready else R.string.hust_web_status_wait
+        )
     }
 
     private fun startFetch() {
-        val template = capturedUrl ?: return
-        val cookie = collectCookie()
+        val cookie = collectHubCookie()
         if (cookie.isBlank()) {
             showError(getString(R.string.hust_web_no_cookie))
             return
         }
-        endpoints.dayTableUrl = template
         binding.btnFetchAll.isEnabled = false
         binding.tvWebStatus.text = getString(R.string.hust_web_status_fetching)
         lifecycleScope.launch {
             try {
-                val file = withContext(Dispatchers.IO) {
+                val (file, days, rows) = withContext(Dispatchers.IO) {
                     val session = HubSession(cookie)
-                    val fetcher = HubTimetableFetcher(session)
-                    val from = LocalDate.now().minusDays(60)
-                    val to = LocalDate.now().plusDays(140)
-                    val result = fetcher.fetch(endpoints, from, to) { done, total ->
+                    val fetcher = HubWebApiFetcher(apiConfig) { session.get(it) }
+                    val result = fetcher.fetch { done, total ->
                         runOnUiThread {
                             binding.tvWebStatus.text =
                                 getString(R.string.hust_web_status_progress, done, total)
                         }
                     }
                     val dir = File(cacheDir, "exports").apply { mkdirs() }
-                    File(dir, "hub_timetable.csv").also { out ->
-                        out.outputStream().use { fetcher.writeCsv(result.table, it) }
-                    }
+                    val out = File(dir, "hub_timetable.csv")
+                    out.outputStream().use { HubTimetableFetcher(session).writeCsv(result.table, it) }
+                    Triple(out, result.days, result.table.rows.size)
                 }
-                handOffToWizard(file)
-                finish()
+                MaterialAlertDialogBuilder(this@HustWebImportActivity)
+                    .setTitle(R.string.hust_web_done_title)
+                    .setMessage(getString(R.string.hust_web_done_message, days, rows))
+                    .setPositiveButton(R.string.action_confirm) { _, _ ->
+                        handOffToWizard(file)
+                        finish()
+                    }
+                    .setCancelable(false)
+                    .show()
             } catch (e: HubException) {
                 binding.btnFetchAll.isEnabled = true
                 showError(e.message ?: getString(R.string.hust_web_failed))
@@ -180,14 +200,9 @@ class HustWebImportActivity : AppCompatActivity() {
         }
     }
 
-    /** 取出 WebView 里 HUB 域名下的会话 cookie，注入原生抓取请求 */
-    private fun collectCookie(): String {
-        val manager = CookieManager.getInstance()
-        return listOf("https://hub.hust.edu.cn", "http://hub.hust.edu.cn")
-            .mapNotNull { manager.getCookie(it)?.takeIf { c -> c.isNotBlank() } }
-            .distinct()
-            .joinToString("; ")
-    }
+    /** 只取 HUB 教学信息服务平台的会话 cookie，避免与旧 hub 域名的 JSESSIONID 混淆 */
+    private fun collectHubCookie(): String =
+        CookieManager.getInstance().getCookie("https://hubs.hust.edu.cn").orEmpty().trim()
 
     private fun handOffToWizard(file: File) {
         val uri: Uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
@@ -200,7 +215,7 @@ class HustWebImportActivity : AppCompatActivity() {
     }
 
     private fun showError(message: String) {
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle(R.string.hust_web_failed_title)
             .setMessage(message + "\n\n" + getString(R.string.net_fallback_hint))
             .setPositiveButton(R.string.action_confirm, null)
@@ -208,9 +223,10 @@ class HustWebImportActivity : AppCompatActivity() {
     }
 
     private companion object {
-        const val HUB_HOME = "https://hub.hust.edu.cn/hustpass.jsp"
+        /** 直接进课表查询页；未登录会自动跳统一身份认证 */
+        const val HUB_SCHEDULE_PAGE = "https://hubs.hust.edu.cn/basicInformation/scheduleInformation/index"
 
-        /** 在页面脚本运行前钩住 XHR / fetch，用户点一次「查询」即可拿到课表接口 */
+        /** 兼容旧链路：顺手记录页面上发出的取数请求 */
         const val HOOK_SCRIPT = """
 (function(){
   if (window.__uniScheduleHooked) return;

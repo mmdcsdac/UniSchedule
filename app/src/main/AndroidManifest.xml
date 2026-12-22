@@ -353,6 +353,13 @@
             android:theme="@style/Theme.UniSchedule" />
 
         <activity
+            android:name=".ui.network.HubWebApiConfigActivity"
+            android:exported="false"
+            android:label="@string/hust_api_config_title"
+            android:parentActivityName=".ui.network.HustWebImportActivity"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".ui.network.HustWebImportActivity"
             android:exported="false"
             android:label="@string/hust_web_title"

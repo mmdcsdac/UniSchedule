@@ -21,6 +21,17 @@
         android:textAppearance="?attr/textAppearanceBodySmall"
         android:textColor="?attr/colorOnSurfaceVariant" />
 
+    <!-- 必须显式告知：网页端没有「教学内容」（每节课讲什么）这一信息 -->
+    <TextView
+        android:id="@+id/tvWebNotice"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/colorSecondaryContainer"
+        android:padding="@dimen/spacing_sm"
+        android:text="@string/hust_web_notice"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="?attr/colorOnSecondaryContainer" />
+
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
